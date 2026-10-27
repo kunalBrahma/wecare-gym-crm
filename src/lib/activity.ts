@@ -25,6 +25,16 @@ const ACTION_LABELS: Record<string, string> = {
   "attendance.mark": "Marked attendance",
   "attendance.correct": "Corrected attendance",
   "attendance.delete": "Deleted a check-in",
+  "category.create": "Added an expense category",
+  "category.update": "Renamed an expense category",
+  "category.delete": "Deleted an expense category",
+  "expense.create": "Recorded an expense",
+  "expense.update": "Updated an expense",
+  "expense.delete": "Deleted an expense",
+  "budget.set": "Set a budget",
+  "budget.copy": "Copied last month's budgets",
+  "salary.create": "Recorded a salary payout",
+  "salary.delete": "Deleted a salary payout",
 }
 
 export function describeAction(action: string): string {

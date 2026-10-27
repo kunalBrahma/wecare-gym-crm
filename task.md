@@ -96,17 +96,17 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 6: Finance
 
-- [ ] Expense category CRUD
-- [ ] Expense CRUD (amount, category, date, method, note)
-- [ ] Expense list with date range and category filters
-- [ ] Monthly budget per category
-- [ ] Budget vs spent progress bars
-- [ ] Warning state at 80 percent of budget
-- [ ] Payments list (member income)
-- [ ] Salary payout recording per employee per month
-- [ ] Monthly summary: income, expenses, net
-- [ ] Category breakdown chart
-- [ ] Income vs expense trend chart (last 6 months)
+- [x] Expense category CRUD (`/finance/categories`; delete only when unused)
+- [x] Expense CRUD (amount, category, date, method, note)
+- [x] Expense list with date range and category filters
+- [x] Monthly budget per category
+- [x] Budget vs spent progress bars
+- [x] Warning state at 80 percent of budget
+- [x] Payments list (member income)
+- [x] Salary payout recording per employee per month
+- [x] Monthly summary: income, expenses, net
+- [x] Category breakdown chart
+- [x] Income vs expense trend chart (last 6 months)
 
 ## Phase 7: Dashboard and polish
 
@@ -183,3 +183,5 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Test data: employee EMP-0001 Suresh Kumar (Yoga instructor, ₹20,000, active); EMP-0002 Meena Iyer (soft-deleted).
 - 2026-10-27: Attendance: one open check-in per member is enforced by a Serializable transaction (5 simultaneous check-ins -> exactly 1 succeeds; tested). A partial unique index was rejected because Prisma's schema cannot express it and `migrate dev` would drop it. Open check-ins from earlier days are closed at 23:59:59 IST of that day when the attendance page loads or the member checks in again. Employee attendance is Present/Absent only (enum migrated). Still to verify in the browser: employee roster marking/check-in, corrections, and the profile calendars.
 - 2026-10-27: Employee photos: uploads generalised to `/api/uploads/[kind]/[file]` (members, employees) with per-kind read permission. Test data: member WG-0004 Karan Mehta (no plan).
+- 2026-10-27: Finance: income = membership payments; outgoings = expenses + salary payouts, grouped by the date money moved. Payroll is its own line ("Staff salaries"), not an expense category, so budgets cover expense categories only. Charts use validated colours: `--chart-1` income (blue), `--chart-2` expenses (orange); the 80% budget warning uses a separate `--warning` status token with icon + label. Budget setting via the dialog was not clicked through in the browser (display, warning and over-budget states verified with sample data).
+- 2026-10-27: Sample finance data (notes say "Sample data"): 26 expenses over 6 months, 4 budgets this month, 5 past payments for Rahul, Suresh paid for Sep and Oct.
