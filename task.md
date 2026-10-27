@@ -55,19 +55,19 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 3: Members and memberships
 
-- [ ] Membership plan CRUD (name, duration, price, active)
-- [ ] Member zod schema
-- [ ] Member list with search, status filter, pagination
-- [ ] Add member form
-- [ ] Edit member form
-- [ ] Soft delete member with confirm dialog
-- [ ] Auto-generate member code
-- [ ] Assign membership plan to member
-- [ ] Renew membership
-- [ ] Record payment on assign/renew
-- [ ] Status auto-update when membership expires
-- [ ] Member profile page with tabs (overview, memberships, attendance, payments)
-- [ ] Expiring soon list (next 7 days)
+- [x] Membership plan CRUD (name, duration, price, active)
+- [x] Member zod schema
+- [x] Member list with search, status filter, pagination
+- [x] Add member form
+- [x] Edit member form
+- [x] Soft delete member with confirm dialog
+- [x] Auto-generate member code
+- [x] Assign membership plan to member
+- [x] Renew membership
+- [x] Record payment on assign/renew
+- [x] Status auto-update when membership expires (`syncMemberStatuses()` on members, profile and memberships loads; no cron)
+- [x] Member profile page with tabs (overview, memberships, attendance, payments)
+- [x] Expiring soon list (next 7 days): `/members?status=expiring`, summary card on `/memberships`
 
 ## Phase 4: Employees
 
@@ -173,3 +173,6 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Git workflow changed: work directly on `main`, commit per phase locally, the user pushes. No branches or PRs. Branch protection dropped from Phase 8.
 - 2026-10-27: Route-level permission checks moved from `proxy.ts` to module layouts. JWT permissions go stale when an admin edits them, so the proxy now only checks sign-in and admin-only routes (roles never change); `requireAccess()` in each module layout reads fresh permissions from the DB. Verified: a newly granted permission works on the next page load without re-login; deactivation signs the user out on their next request.
 - 2026-10-27: Test sub admin `frontdesk@wecaregym.test` (Front Desk preset) exists in the local DB. Reset its password from /admin if you want to sign in as it.
+- 2026-10-27: Memberships store `endDate` exclusive (00:00 IST the day after the last valid day); UI shows `lastValidDay(endDate)`. A renewal is a new membership starting at the previous `endDate`; overlapping periods are rejected with the next valid start date. The plan price is snapshotted on `MemberMembership.price`; the amount actually paid goes to `Payment` (can differ for discounts).
+- 2026-10-27: Member codes are `WG-0001`… taken from the newest member inside a transaction, retried on a unique clash. Phones are normalised to 10 digits (`+91`, `0`, spaces and dashes stripped) and unique across all members, including deleted ones.
+- 2026-10-27: Test data in the local DB: members WG-0001 Rahul Verma (Monthly + upcoming Quarterly), WG-0002 Anita Desai (expiring in 5 days), WG-0003 Vikram Singh (soft-deleted).

@@ -3,15 +3,12 @@ import { TZDate } from "@date-fns/tz"
 
 export const TIME_ZONE = "Asia/Kolkata"
 
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-})
+const inrWhole = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })
+const inrPaise = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 })
 
+/** ₹1,500 for whole rupees, ₹999.50 when there are paise. */
 export function formatINR(paise: number): string {
-  return inrFormatter.format(paise / 100)
+  return (paise % 100 === 0 ? inrWhole : inrPaise).format(paise / 100)
 }
 
 export function toPaise(rupees: number): number {
@@ -79,4 +76,24 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("")
+}
+
+/** "yyyy-MM-dd" (an IST calendar day) -> UTC instant of 00:00 IST that day. */
+export function dateInputToIST(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number)
+  return istStartOfDay(year, month - 1, day)
+}
+
+/** Date -> "yyyy-MM-dd" for the IST calendar day it falls on. */
+export function toDateInput(date: Date | string | number): string {
+  return format(toIST(date), "yyyy-MM-dd")
+}
+
+/** `end` is exclusive (00:00 IST the day after); returns the last valid IST day. */
+export function lastValidDay(end: Date | string | number): Date {
+  return new Date(new Date(end).getTime() - 1)
+}
+
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000)
 }

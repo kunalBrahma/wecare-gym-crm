@@ -5,6 +5,13 @@ const ACTION_LABELS: Record<string, string> = {
   "user.activate": "Activated staff account",
   "user.deactivate": "Deactivated staff account",
   "user.password_reset": "Reset a password",
+  "plan.create": "Created a plan",
+  "plan.update": "Updated a plan",
+  "plan.delete": "Deleted a plan",
+  "member.create": "Added a member",
+  "member.update": "Updated a member",
+  "member.delete": "Deleted a member",
+  "membership.create": "Sold a membership",
 }
 
 export function describeAction(action: string): string {

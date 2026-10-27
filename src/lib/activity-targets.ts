@@ -2,12 +2,30 @@ import "server-only"
 
 import { db } from "@/lib/db"
 
+function idsFor(items: { entity: string; entityId: string | null }[], entity: string): string[] {
+  return [...new Set(items.filter((i) => i.entity === entity && i.entityId).map((i) => i.entityId!))]
+}
+
 /** Display names for the records activity rows point at, keyed by entity id. */
 export async function activityTargetNames(
   items: { entity: string; entityId: string | null }[],
 ): Promise<Record<string, string>> {
-  const userIds = [...new Set(items.filter((i) => i.entity === "user" && i.entityId).map((i) => i.entityId!))]
-  if (userIds.length === 0) return {}
-  const users = await db.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } })
-  return Object.fromEntries(users.map((u) => [u.id, u.name]))
+  const [users, members, plans, memberships] = await Promise.all([
+    db.user.findMany({ where: { id: { in: idsFor(items, "user") } }, select: { id: true, name: true } }),
+    db.member.findMany({
+      where: { id: { in: idsFor(items, "member") } },
+      select: { id: true, name: true, memberCode: true },
+    }),
+    db.membershipPlan.findMany({ where: { id: { in: idsFor(items, "plan") } }, select: { id: true, name: true } }),
+    db.memberMembership.findMany({
+      where: { id: { in: idsFor(items, "membership") } },
+      select: { id: true, plan: { select: { name: true } }, member: { select: { name: true } } },
+    }),
+  ])
+  return Object.fromEntries([
+    ...users.map((u) => [u.id, u.name]),
+    ...members.map((m) => [m.id, `${m.name} (${m.memberCode})`]),
+    ...plans.map((p) => [p.id, p.name]),
+    ...memberships.map((m) => [m.id, `${m.member.name}, ${m.plan.name}`]),
+  ])
 }
