@@ -5,7 +5,13 @@ import path from "node:path"
 
 export const MAX_PHOTO_BYTES = 900 * 1024
 
-const PHOTO_DIR = "members"
+export const UPLOAD_KINDS = ["members", "employees"] as const
+export type UploadKind = (typeof UPLOAD_KINDS)[number]
+
+export function isUploadKind(value: string): value is UploadKind {
+  return (UPLOAD_KINDS as readonly string[]).includes(value)
+}
+
 const FILE_NAME = /^[a-z0-9]+-[a-f0-9]{16}\.(webp|jpg|png)$/
 
 type ImageType = { ext: "webp" | "jpg" | "png"; mime: string }
@@ -28,33 +34,33 @@ export function sniffImage(bytes: Uint8Array): ImageType | null {
 const MIME_BY_EXT: Record<ImageType["ext"], string> = { webp: "image/webp", jpg: "image/jpeg", png: "image/png" }
 
 /** Absolute path for a stored photo, or null if the name is not one we generated. */
-function photoPath(fileName: string): string | null {
+function photoPath(kind: UploadKind, fileName: string): string | null {
   if (!FILE_NAME.test(fileName)) return null
-  return path.join(uploadRoot(), PHOTO_DIR, fileName)
+  return path.join(/*turbopackIgnore: true*/ uploadRoot(), kind, fileName)
 }
 
-export async function saveMemberPhoto(memberId: string, bytes: Uint8Array, type: ImageType): Promise<string> {
-  const safeId = memberId.toLowerCase().replace(/[^a-z0-9]/g, "")
+export async function savePhoto(kind: UploadKind, ownerId: string, bytes: Uint8Array, type: ImageType): Promise<string> {
+  const safeId = ownerId.toLowerCase().replace(/[^a-z0-9]/g, "")
   const fileName = `${safeId}-${randomBytes(8).toString("hex")}.${type.ext}`
-  const dir = path.join(uploadRoot(), PHOTO_DIR)
-  await mkdir(dir, { recursive: true })
-  await writeFile(path.join(dir, fileName), bytes)
+  const dir = path.join(/*turbopackIgnore: true*/ uploadRoot(), kind)
+  await mkdir(/*turbopackIgnore: true*/ dir, { recursive: true })
+  await writeFile(path.join(/*turbopackIgnore: true*/ dir, fileName), bytes)
   return fileName
 }
 
-export async function deleteMemberPhoto(fileName: string | null | undefined): Promise<void> {
-  const file = fileName ? photoPath(fileName) : null
+export async function deletePhoto(kind: UploadKind, fileName: string | null | undefined): Promise<void> {
+  const file = fileName ? photoPath(kind, fileName) : null
   if (!file) return
-  await unlink(file).catch((error: NodeJS.ErrnoException) => {
+  await unlink(/*turbopackIgnore: true*/ file).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") console.error("photo delete failed", error)
   })
 }
 
-export async function readMemberPhoto(fileName: string): Promise<{ bytes: Buffer; mime: string } | null> {
-  const file = photoPath(fileName)
+export async function readPhoto(kind: UploadKind, fileName: string): Promise<{ bytes: Buffer; mime: string } | null> {
+  const file = photoPath(kind, fileName)
   if (!file) return null
   try {
-    const bytes = await readFile(file)
+    const bytes = await readFile(/*turbopackIgnore: true*/ file)
     const ext = fileName.split(".").pop() as ImageType["ext"]
     return { bytes, mime: MIME_BY_EXT[ext] }
   } catch {
@@ -62,6 +68,6 @@ export async function readMemberPhoto(fileName: string): Promise<{ bytes: Buffer
   }
 }
 
-export function memberPhotoUrl(fileName: string | null | undefined): string | null {
-  return fileName ? `/api/uploads/members/${fileName}` : null
+export function photoUrl(kind: UploadKind, fileName: string | null | undefined): string | null {
+  return fileName ? `/api/uploads/${kind}/${fileName}` : null
 }

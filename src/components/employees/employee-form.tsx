@@ -1,17 +1,18 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
-import { createEmployee, updateEmployee } from "@/actions/employees"
+import { createEmployee, removeEmployeePhoto, updateEmployee, updateEmployeePhoto } from "@/actions/employees"
 import { DesignationField } from "@/components/employees/designation-field"
 import { DatePicker } from "@/components/shared/date-picker"
 import { MoneyInput } from "@/components/shared/money-input"
 import { PhoneInput } from "@/components/shared/phone-input"
+import { type PhotoChange, PhotoPicker } from "@/components/shared/photo-picker"
 import { SubmitButton } from "@/components/shared/submit-button"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,22 +21,41 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { type EmployeeInput, employeeSchema } from "@/schemas/employee"
 
-export function EmployeeForm({ employeeId, defaultValues }: { employeeId?: string; defaultValues: EmployeeInput }) {
+export function EmployeeForm({
+  employeeId,
+  defaultValues,
+  photoUrl = null,
+}: {
+  employeeId?: string
+  defaultValues: EmployeeInput
+  photoUrl?: string | null
+}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const [photo, setPhoto] = useState<PhotoChange>({ kind: "keep" })
   const form = useForm<EmployeeInput>({ resolver: zodResolver(employeeSchema), defaultValues })
+  const name = useWatch({ control: form.control, name: "name" })
   const thisYear = new Date().getFullYear()
+
+  async function applyPhoto(id: string) {
+    if (photo.kind === "keep") return
+    const result =
+      photo.kind === "set" ? await updateEmployeePhoto({ id, photo: photo.file }) : await removeEmployeePhoto({ id })
+    if (!result.success) toast.error(`Details saved, but the photo was not: ${result.error}`)
+  }
 
   function onSubmit(values: EmployeeInput) {
     startTransition(async () => {
       if (employeeId) {
         const result = await updateEmployee({ ...values, id: employeeId })
         if (!result.success) return void toast.error(result.error)
+        await applyPhoto(employeeId)
         toast.success("Employee updated")
         router.push(`/employees/${employeeId}`)
       } else {
         const result = await createEmployee(values)
         if (!result.success) return void toast.error(result.error)
+        await applyPhoto(result.data.id)
         toast.success(`Employee added as ${result.data.employeeCode}`)
         router.push(`/employees/${result.data.id}`)
       }
@@ -51,6 +71,7 @@ export function EmployeeForm({ employeeId, defaultValues }: { employeeId?: strin
           </CardHeader>
           <CardContent>
             <FieldGroup>
+              <PhotoPicker name={name} currentUrl={photoUrl} value={photo} onChange={setPhoto} disabled={pending} />
               <Controller
                 control={form.control}
                 name="name"

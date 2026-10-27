@@ -28,8 +28,6 @@ enum EmployeeStatus {
 enum AttendanceStatus {
   PRESENT
   ABSENT
-  HALF_DAY
-  LEAVE
 }
 
 enum PaymentMethod {
@@ -158,6 +156,7 @@ model Employee {
   joinedAt     DateTime
   status       EmployeeStatus @default(ACTIVE)
   address      String?
+  photo        String?
   deletedAt    DateTime?
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt

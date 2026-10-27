@@ -4,6 +4,7 @@ import { useRef, useTransition } from "react"
 import { CameraIcon, ImageUpIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
+import { removeEmployeePhoto, updateEmployeePhoto } from "@/actions/employees"
 import { removeMemberPhoto, updateMemberPhoto } from "@/actions/members"
 import { PersonAvatar } from "@/components/shared/person-avatar"
 import { Button } from "@/components/ui/button"
@@ -16,14 +17,21 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { resizeImage } from "@/lib/resize-image"
 
-/** Large profile avatar; staff who can edit members get a camera button to change it in place. */
-export function MemberPhotoEditor({
-  memberId,
+const ACTIONS = {
+  member: { upload: updateMemberPhoto, remove: removeMemberPhoto },
+  employee: { upload: updateEmployeePhoto, remove: removeEmployeePhoto },
+}
+
+/** Large profile avatar; staff who can edit the record get a camera button to change it in place. */
+export function PhotoEditor({
+  kind,
+  ownerId,
   name,
   photoUrl,
   canEdit,
 }: {
-  memberId: string
+  kind: keyof typeof ACTIONS
+  ownerId: string
   name: string
   photoUrl: string | null
   canEdit: boolean
@@ -36,7 +44,7 @@ export function MemberPhotoEditor({
     startTransition(async () => {
       try {
         const photo = await resizeImage(file)
-        const result = await updateMemberPhoto({ id: memberId, photo })
+        const result = await ACTIONS[kind].upload({ id: ownerId, photo })
         if (result.success) toast.success("Photo updated")
         else toast.error(result.error)
       } catch (error) {
@@ -49,7 +57,7 @@ export function MemberPhotoEditor({
 
   function remove() {
     startTransition(async () => {
-      const result = await removeMemberPhoto({ id: memberId })
+      const result = await ACTIONS[kind].remove({ id: ownerId })
       if (result.success) toast.success("Photo removed")
       else toast.error(result.error)
     })

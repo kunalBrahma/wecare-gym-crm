@@ -8,8 +8,10 @@ import { db } from "@/lib/db"
 import { nextEmployeeCode } from "@/lib/employees"
 import { EMPLOYEE_STATUS_LABELS } from "@/lib/constants"
 import { dateInputToIST, toPaise } from "@/lib/format"
+import { deletePhoto, MAX_PHOTO_BYTES, savePhoto, sniffImage } from "@/lib/uploads"
 import {
   employeeIdSchema,
+  employeePhotoSchema,
   employeeSchema,
   employeeStatusSchema,
   updateEmployeeSchema,
@@ -117,4 +119,37 @@ export const deleteEmployee = createAction({
   },
   log: (input) => ({ action: "employee.delete", entity: "employee", entityId: input.id }),
   revalidate: ["/employees"],
+})
+
+export const updateEmployeePhoto = createAction({
+  permission: "employees:update",
+  schema: employeePhotoSchema,
+  async handler({ id, photo }) {
+    if (photo.size > MAX_PHOTO_BYTES) throw new ActionError("Photo is too large. Use an image under 900 KB.")
+    const employee = await db.employee.findFirst({ where: { id, deletedAt: null }, select: { photo: true } })
+    if (!employee) throw new ActionError("Employee not found.")
+
+    const bytes = new Uint8Array(await photo.arrayBuffer())
+    const type = sniffImage(bytes)
+    if (!type) throw new ActionError("Upload a JPG, PNG or WebP image.")
+
+    const fileName = await savePhoto("employees", id, bytes, type)
+    await db.employee.update({ where: { id }, data: { photo: fileName } })
+    await deletePhoto("employees", employee.photo)
+  },
+  log: (input) => ({ action: "employee.photo", entity: "employee", entityId: input.id }),
+  revalidate: (input) => ["/employees", `/employees/${input.id}`],
+})
+
+export const removeEmployeePhoto = createAction({
+  permission: "employees:update",
+  schema: employeeIdSchema,
+  async handler({ id }) {
+    const employee = await db.employee.findFirst({ where: { id, deletedAt: null }, select: { photo: true } })
+    if (!employee) throw new ActionError("Employee not found.")
+    await db.employee.update({ where: { id }, data: { photo: null } })
+    await deletePhoto("employees", employee.photo)
+  },
+  log: (input) => ({ action: "employee.photo_remove", entity: "employee", entityId: input.id }),
+  revalidate: (input) => ["/employees", `/employees/${input.id}`],
 })

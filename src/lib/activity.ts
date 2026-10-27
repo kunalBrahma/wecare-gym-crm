@@ -18,6 +18,13 @@ const ACTION_LABELS: Record<string, string> = {
   "employee.update": "Updated an employee",
   "employee.status": "Changed employee status",
   "employee.delete": "Deleted an employee",
+  "employee.photo": "Changed an employee photo",
+  "employee.photo_remove": "Removed an employee photo",
+  "attendance.check_in": "Checked in",
+  "attendance.check_out": "Checked out",
+  "attendance.mark": "Marked attendance",
+  "attendance.correct": "Corrected attendance",
+  "attendance.delete": "Deleted a check-in",
 }
 
 export function describeAction(action: string): string {

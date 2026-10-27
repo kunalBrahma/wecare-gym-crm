@@ -7,7 +7,7 @@ import { ActionError, createAction } from "@/lib/action"
 import { db } from "@/lib/db"
 import { dateInputToIST } from "@/lib/format"
 import { nextMemberCode } from "@/lib/members"
-import { deleteMemberPhoto, MAX_PHOTO_BYTES, saveMemberPhoto, sniffImage } from "@/lib/uploads"
+import { deletePhoto, MAX_PHOTO_BYTES, savePhoto, sniffImage } from "@/lib/uploads"
 import { memberIdSchema, memberPhotoSchema, memberSchema, updateMemberSchema } from "@/schemas/member"
 
 type MemberData = Prisma.MemberUncheckedCreateInput
@@ -111,9 +111,9 @@ export const updateMemberPhoto = createAction({
     const type = sniffImage(bytes)
     if (!type) throw new ActionError("Upload a JPG, PNG or WebP image.")
 
-    const fileName = await saveMemberPhoto(id, bytes, type)
+    const fileName = await savePhoto("members", id, bytes, type)
     await db.member.update({ where: { id }, data: { photo: fileName } })
-    await deleteMemberPhoto(member.photo)
+    await deletePhoto("members", member.photo)
   },
   log: (input) => ({ action: "member.photo", entity: "member", entityId: input.id }),
   revalidate: (input) => ["/members", `/members/${input.id}`],
@@ -126,7 +126,7 @@ export const removeMemberPhoto = createAction({
     const member = await db.member.findFirst({ where: { id, deletedAt: null }, select: { photo: true } })
     if (!member) throw new ActionError("Member not found.")
     await db.member.update({ where: { id }, data: { photo: null } })
-    await deleteMemberPhoto(member.photo)
+    await deletePhoto("members", member.photo)
   },
   log: (input) => ({ action: "member.photo_remove", entity: "member", entityId: input.id }),
   revalidate: (input) => ["/members", `/members/${input.id}`],

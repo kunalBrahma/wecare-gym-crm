@@ -1,7 +1,7 @@
 import { EmployeeActions } from "@/components/employees/employee-actions"
 import { EmployeeStatusBadge } from "@/components/employees/employee-status-badge"
 import { ContactButtons, formatMobile } from "@/components/shared/contact-buttons"
-import { PersonAvatar } from "@/components/shared/person-avatar"
+import { PhotoEditor } from "@/components/shared/photo-editor"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import type { EmployeeStatus } from "@/generated/prisma/enums"
@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format"
 
 export function EmployeeProfileCard({
   employee,
+  photoUrl,
   canEdit,
   canDelete,
 }: {
@@ -22,6 +23,7 @@ export function EmployeeProfileCard({
     status: EmployeeStatus
     joinedAt: Date
   }
+  photoUrl: string | null
   canEdit: boolean
   canDelete: boolean
 }) {
@@ -29,7 +31,7 @@ export function EmployeeProfileCard({
     <Card>
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col items-center gap-4 text-center">
-          <PersonAvatar name={employee.name} photoUrl={null} size="xl" />
+          <PhotoEditor kind="employee" ownerId={employee.id} name={employee.name} photoUrl={photoUrl} canEdit={canEdit} />
           <div className="flex flex-col items-center gap-1.5">
             <h2 className="text-2xl font-semibold">{employee.name}</h2>
             <p className="text-muted-foreground">{employee.designation}</p>

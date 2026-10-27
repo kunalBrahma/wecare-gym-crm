@@ -161,7 +161,7 @@ Permissions are `module:action` keys, for example `members:create`, `finance:rea
 
 - Two kinds: employee attendance and member attendance. Separate tables, shared UI patterns.
 - Member attendance: check-in and check-out, only allowed while membership is active.
-- Employee attendance: check-in, check-out, status (`PRESENT`, `ABSENT`, `HALF_DAY`, `LEAVE`), optional note.
+- Employee attendance: check-in, check-out, status (`PRESENT` or `ABSENT` only), optional note.
 - One open check-in per person at a time. Block duplicate check-ins.
 - Admin can correct entries with permission `attendance:update`. Log who edited.
 

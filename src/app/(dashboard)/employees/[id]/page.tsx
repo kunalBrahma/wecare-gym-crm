@@ -3,17 +3,21 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 
+import { AttendanceCalendar } from "@/components/attendance/attendance-calendar"
 import { EmployeeAttendanceHistory, SalaryPayoutHistory } from "@/components/employees/employee-history"
 import { EmployeeProfileCard } from "@/components/employees/employee-profile-card"
 import { StatTiles } from "@/components/shared/stat-tiles"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { monthFromParam, todayInput } from "@/lib/attendance"
 import { MONTH_NAMES } from "@/lib/constants"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { currentIstMonth, formatDate, formatDay, formatINR, tenure } from "@/lib/format"
+import { param } from "@/lib/pagination"
 import { can } from "@/lib/permissions"
+import { photoUrl } from "@/lib/uploads"
 
 export async function generateMetadata(props: PageProps<"/employees/[id]">): Promise<Metadata> {
   const { id } = await props.params
@@ -35,7 +39,11 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
   const monthStart = new Date(Date.UTC(year, month - 1, 1))
   const nextMonthStart = new Date(Date.UTC(year, month, 1))
 
-  const [attendance, payouts, monthCounts, attendanceTotal, payoutTotals] = await Promise.all([
+  const searchParams = await props.searchParams
+  const calendarMonth = monthFromParam(param(searchParams, "month"))
+  const tab = param(searchParams, "tab")
+
+  const [attendance, payouts, monthCounts, attendanceTotal, payoutTotals, calendarDays] = await Promise.all([
     db.employeeAttendance.findMany({
       where: { employeeId: id },
       orderBy: { date: "desc" },
@@ -55,10 +63,14 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
     }),
     db.employeeAttendance.count({ where: { employeeId: id } }),
     db.salaryPayout.aggregate({ where: { employeeId: id, year }, _sum: { amount: true }, _count: true }),
+    db.employeeAttendance.findMany({
+      where: { employeeId: id, date: { gte: calendarMonth.start, lt: calendarMonth.end } },
+      select: { date: true, status: true },
+    }),
   ])
 
   const count = (status: string) => monthCounts.find((c) => c.status === status)?._count ?? 0
-  const presentDays = count("PRESENT") + count("HALF_DAY") / 2
+  const presentDays = count("PRESENT")
   const lastCheckIn = attendance.find((a) => a.checkIn)
   const thisMonthPaid = payouts.find((p) => p.year === year && p.month === month)
 
@@ -75,6 +87,7 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
         <aside className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
           <EmployeeProfileCard
             employee={employee}
+            photoUrl={photoUrl("employees", employee.photo)}
             canEdit={can(user, "employees:update")}
             canDelete={can(user, "employees:delete")}
           />
@@ -103,13 +116,16 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
           <StatTiles
             items={[
               { label: `Present, ${MONTH_NAMES[month - 1]}`, value: `${presentDays} days` },
-              { label: `Leave, ${MONTH_NAMES[month - 1]}`, value: `${count("LEAVE")} days` },
+              { label: `Absent, ${MONTH_NAMES[month - 1]}`, value: `${count("ABSENT")} days` },
               { label: "Last check-in", value: lastCheckIn ? formatDay(lastCheckIn.date, "dd MMM") : "Never" },
               { label: `Paid in ${year}`, value: formatINR(payoutTotals._sum.amount ?? 0) },
             ]}
           />
 
-          <Tabs defaultValue="details" className="gap-4">
+          <Tabs
+            defaultValue={tab === "attendance" || tab === "payouts" ? tab : "details"}
+            className="gap-4"
+          >
             <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               <TabsList className="w-max">
                 <TabsTrigger value="details">Details</TabsTrigger>
@@ -138,7 +154,17 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
                 </CardContent>
               </Card>
             </TabsContent>
-            <TabsContent value="attendance">
+            <TabsContent value="attendance" className="flex flex-col gap-4">
+              <AttendanceCalendar
+                year={calendarMonth.year}
+                month={calendarMonth.month}
+                marks={Object.fromEntries(
+                  calendarDays.map((d) => [d.date.getUTCDate(), { kind: "status" as const, status: d.status }]),
+                )}
+                basePath={`/employees/${employee.id}`}
+                todayKey={todayInput()}
+                legend="status"
+              />
               <EmployeeAttendanceHistory items={attendance} />
             </TabsContent>
             <TabsContent value="payouts">

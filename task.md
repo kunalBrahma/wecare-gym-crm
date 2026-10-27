@@ -82,17 +82,17 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 5: Attendance
 
-- [ ] Member check-in (search by name, phone or code)
-- [ ] Member check-out
-- [ ] Block check-in when membership is not active
-- [ ] Block duplicate open check-in
+- [x] Member check-in (search by name, phone or code)
+- [x] Member check-out
+- [x] Block check-in when membership is not active
+- [x] Block duplicate open check-in
 - [ ] Employee check-in / check-out
-- [ ] Employee status marking (present, absent, half day, leave)
-- [ ] Daily attendance view with date picker
+- [ ] Employee status marking (present or absent; half day and leave removed at the user's request)
+- [x] Daily attendance view with date picker
 - [ ] Monthly calendar view per person
 - [ ] Manual correction with edit log
-- [ ] Attendance tabs: members and employees
-- [ ] Today's attendance summary cards
+- [x] Attendance tabs: members and employees
+- [x] Today's attendance summary cards
 
 ## Phase 6: Finance
 
@@ -181,3 +181,5 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Member profile redesigned: sticky profile card (photo editor, code/since/mobile, Call/WhatsApp/Email, renew, edit, more menu) beside a membership status card with progress and expiry warning, stat tiles, and tabs. `react-icons` added for the WhatsApp logo (approved exception in CLAUDE.md).
 - 2026-10-27: Employees: codes `EMP-0001`…, designation from a preset list or a custom title, salary in paise, status changes from the profile (Terminated asks for confirmation), soft delete. Salary edits log before/after in the activity log. `PersonAvatar`, `ContactButtons` and `StatTiles` moved to `components/shared/` and are used by both profiles. `tenure()` gives whole-unit durations ("today", "26 days", "3 months").
 - 2026-10-27: Test data: employee EMP-0001 Suresh Kumar (Yoga instructor, ₹20,000, active); EMP-0002 Meena Iyer (soft-deleted).
+- 2026-10-27: Attendance: one open check-in per member is enforced by a Serializable transaction (5 simultaneous check-ins -> exactly 1 succeeds; tested). A partial unique index was rejected because Prisma's schema cannot express it and `migrate dev` would drop it. Open check-ins from earlier days are closed at 23:59:59 IST of that day when the attendance page loads or the member checks in again. Employee attendance is Present/Absent only (enum migrated). Still to verify in the browser: employee roster marking/check-in, corrections, and the profile calendars.
+- 2026-10-27: Employee photos: uploads generalised to `/api/uploads/[kind]/[file]` (members, employees) with per-kind read permission. Test data: member WG-0004 Karan Mehta (no plan).

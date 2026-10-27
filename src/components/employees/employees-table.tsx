@@ -16,6 +16,7 @@ export type EmployeeRow = {
   employeeCode: string
   name: string
   phone: string
+  photoUrl: string | null
   designation: string
   salary: number
   status: EmployeeStatus
@@ -39,7 +40,7 @@ export function EmployeesTable({
       header: "Employee",
       cell: ({ row }) => (
         <div className="flex min-w-0 items-center gap-3">
-          <PersonAvatar name={row.original.name} photoUrl={null} />
+          <PersonAvatar name={row.original.name} photoUrl={row.original.photoUrl} />
           <div className="min-w-0">
             <Link href={`/employees/${row.original.id}`} className="font-medium hover:underline">
               {row.original.name}
@@ -81,7 +82,7 @@ export function EmployeesTable({
           href={`/employees/${e.id}`}
           className="flex items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50"
         >
-          <PersonAvatar name={e.name} photoUrl={null} size="md" className="self-start" />
+          <PersonAvatar name={e.name} photoUrl={e.photoUrl} size="md" className="self-start" />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">

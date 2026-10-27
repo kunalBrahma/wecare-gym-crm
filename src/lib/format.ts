@@ -110,3 +110,8 @@ export function tenure(since: Date, now: Date = new Date()): string {
   const unit = days < 30 ? "day" : days < 365 ? "month" : "year"
   return formatDistanceStrict(since, now, { unit, roundingMethod: "floor" })
 }
+
+/** "HH:mm" in IST, for time inputs. */
+export function toTimeInput(date: Date | string | number): string {
+  return format(toIST(date), "HH:mm")
+}

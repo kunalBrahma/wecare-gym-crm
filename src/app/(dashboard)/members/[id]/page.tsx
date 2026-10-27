@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon, IdCardIcon, RefreshCwIcon } from "lucide-react"
 
+import { AttendanceCalendar } from "@/components/attendance/attendance-calendar"
 import { AssignMembershipDialog } from "@/components/members/assign-membership-dialog"
 import { AttendanceHistory, MembershipHistory, PaymentHistory } from "@/components/members/member-history"
 import { MemberDetails } from "@/components/members/profile/member-details"
@@ -11,12 +12,14 @@ import { MembershipStatusCard } from "@/components/members/profile/membership-st
 import { ProfileCard } from "@/components/members/profile/profile-card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { monthFromParam, todayInput } from "@/lib/attendance"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { addDays, formatDate, formatINR, tenure, toDateInput } from "@/lib/format"
 import { syncMemberStatuses } from "@/lib/members"
+import { param } from "@/lib/pagination"
 import { can } from "@/lib/permissions"
-import { memberPhotoUrl } from "@/lib/uploads"
+import { photoUrl } from "@/lib/uploads"
 
 export async function generateMetadata(props: PageProps<"/members/[id]">): Promise<Metadata> {
   const { id } = await props.params
@@ -36,7 +39,10 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
 
   const now = new Date()
   const canAssign = can(user, "memberships:create")
-  const [memberships, payments, visits, totals, plans] = await Promise.all([
+  const searchParams = await props.searchParams
+  const calendarMonth = monthFromParam(param(searchParams, "month"))
+  const tab = param(searchParams, "tab")
+  const [memberships, payments, visits, totals, plans, monthVisits] = await Promise.all([
     db.memberMembership.findMany({
       where: { memberId: id },
       orderBy: { startDate: "desc" },
@@ -75,6 +81,11 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
           select: { id: true, name: true, durationDays: true, price: true },
         })
       : Promise.resolve([]),
+    db.memberAttendance.groupBy({
+      by: ["date"],
+      where: { memberId: id, date: { gte: calendarMonth.start, lt: calendarMonth.end } },
+      _count: true,
+    }),
   ])
   const [paymentTotals, membershipCount, visitCount, visitsLast30] = totals
 
@@ -119,7 +130,7 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
         <aside className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
           <ProfileCard
             member={member}
-            photoUrl={memberPhotoUrl(member.photo)}
+            photoUrl={photoUrl("members", member.photo)}
             primaryAction={primaryAction}
             canEdit={can(user, "members:update")}
             canDelete={can(user, "members:delete")}
@@ -143,7 +154,10 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
             ]}
           />
 
-          <Tabs defaultValue="details" className="gap-4">
+          <Tabs
+            defaultValue={tab && ["memberships", "attendance", "payments"].includes(tab) ? tab : "details"}
+            className="gap-4"
+          >
             <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               <TabsList className="w-max">
                 <TabsTrigger value="details">Details</TabsTrigger>
@@ -159,7 +173,17 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
             <TabsContent value="memberships">
               <MembershipHistory now={now} items={memberships.map((m) => ({ ...m, planName: m.plan.name }))} />
             </TabsContent>
-            <TabsContent value="attendance">
+            <TabsContent value="attendance" className="flex flex-col gap-4">
+              <AttendanceCalendar
+                year={calendarMonth.year}
+                month={calendarMonth.month}
+                marks={Object.fromEntries(
+                  monthVisits.map((v) => [v.date.getUTCDate(), { kind: "visit" as const, count: v._count }]),
+                )}
+                basePath={`/members/${member.id}`}
+                todayKey={todayInput()}
+                legend="visits"
+              />
               <AttendanceHistory items={visits} />
             </TabsContent>
             <TabsContent value="payments">

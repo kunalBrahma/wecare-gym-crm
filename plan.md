@@ -80,8 +80,6 @@ enum EmployeeStatus {
 enum AttendanceStatus {
   PRESENT
   ABSENT
-  HALF_DAY
-  LEAVE
 }
 
 enum PaymentMethod {

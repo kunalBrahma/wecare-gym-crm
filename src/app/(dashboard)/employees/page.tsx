@@ -14,6 +14,7 @@ import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { pageParams, param } from "@/lib/pagination"
 import { can } from "@/lib/permissions"
+import { photoUrl } from "@/lib/uploads"
 
 export const metadata: Metadata = { title: "Employees" }
 
@@ -50,6 +51,7 @@ export default async function EmployeesPage(props: PageProps<"/employees">) {
         employeeCode: true,
         name: true,
         phone: true,
+        photo: true,
         designation: true,
         salary: true,
         status: true,
@@ -102,7 +104,11 @@ export default async function EmployeesPage(props: PageProps<"/employees">) {
         </EmptyState>
       ) : (
         <EmployeesTable
-          employees={employees.map((e) => ({ ...e, joinedAt: e.joinedAt.toISOString() }))}
+          employees={employees.map(({ photo, ...e }) => ({
+            ...e,
+            photoUrl: photoUrl("employees", photo),
+            joinedAt: e.joinedAt.toISOString(),
+          }))}
           total={total}
           page={page}
           pageSize={pageSize}

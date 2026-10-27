@@ -59,14 +59,10 @@ export const DESIGNATIONS = [
 export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
   PRESENT: "Present",
   ABSENT: "Absent",
-  HALF_DAY: "Half day",
-  LEAVE: "Leave",
 }
 
-export const ATTENDANCE_STATUS_VARIANT: Record<AttendanceStatus, "default" | "secondary" | "destructive" | "outline"> = {
+export const ATTENDANCE_STATUS_VARIANT: Record<AttendanceStatus, "default" | "destructive"> = {
   PRESENT: "default",
-  HALF_DAY: "secondary",
-  LEAVE: "outline",
   ABSENT: "destructive",
 }
 

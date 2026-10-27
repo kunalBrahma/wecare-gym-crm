@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { toDateInput, toRupees } from "@/lib/format"
+import { photoUrl } from "@/lib/uploads"
 
 export const metadata: Metadata = { title: "Edit employee" }
 
@@ -20,6 +21,7 @@ export default async function EditEmployeePage(props: PageProps<"/employees/[id]
       <PageHeader title={`Edit ${employee.name}`} description={employee.employeeCode} />
       <EmployeeForm
         employeeId={employee.id}
+        photoUrl={photoUrl("employees", employee.photo)}
         defaultValues={{
           name: employee.name,
           phone: employee.phone,

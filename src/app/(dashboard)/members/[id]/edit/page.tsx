@@ -7,7 +7,7 @@ import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { toDateInput } from "@/lib/format"
 import { GENDERS, type Gender } from "@/lib/constants"
-import { memberPhotoUrl } from "@/lib/uploads"
+import { photoUrl } from "@/lib/uploads"
 
 export const metadata: Metadata = { title: "Edit member" }
 
@@ -24,7 +24,7 @@ export default async function EditMemberPage(props: PageProps<"/members/[id]/edi
       <PageHeader title={`Edit ${member.name}`} description={member.memberCode} />
       <MemberForm
         memberId={member.id}
-        photoUrl={memberPhotoUrl(member.photo)}
+        photoUrl={photoUrl("members", member.photo)}
         defaultValues={{
           name: member.name,
           phone: member.phone,

@@ -16,7 +16,7 @@ import { addDays } from "@/lib/format"
 import { syncMemberStatuses } from "@/lib/members"
 import { pageParams, param } from "@/lib/pagination"
 import { can } from "@/lib/permissions"
-import { memberPhotoUrl } from "@/lib/uploads"
+import { photoUrl } from "@/lib/uploads"
 
 export const metadata: Metadata = { title: "Members" }
 
@@ -127,7 +127,7 @@ export default async function MembersPage(props: PageProps<"/members">) {
             memberCode: m.memberCode,
             name: m.name,
             phone: m.phone,
-            photoUrl: memberPhotoUrl(m.photo),
+            photoUrl: photoUrl("members", m.photo),
             status: m.status,
             joinedAt: m.joinedAt.toISOString(),
             latest: m.memberships[0]

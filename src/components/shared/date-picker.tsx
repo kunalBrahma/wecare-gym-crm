@@ -23,6 +23,7 @@ export function DatePicker({
   toYear,
   clearable,
   defaultMonth,
+  maxDate,
 }: {
   id?: string
   value: string | undefined
@@ -35,6 +36,8 @@ export function DatePicker({
   clearable?: boolean
   /** Month shown when nothing is selected yet. */
   defaultMonth?: Date
+  /** Latest selectable day, "yyyy-MM-dd". */
+  maxDate?: string
 }) {
   const [open, setOpen] = useState(false)
   const selected = value ? parse(value, VALUE_FORMAT, new Date()) : undefined
@@ -66,6 +69,7 @@ export function DatePicker({
           captionLayout="dropdown"
           startMonth={new Date(fromYear ?? thisYear - 10, 0)}
           endMonth={new Date(toYear ?? thisYear + 2, 11)}
+          disabled={maxDate ? { after: parse(maxDate, VALUE_FORMAT, new Date()) } : undefined}
           onSelect={(date) => {
             onChange(date ? format(date, VALUE_FORMAT) : "")
             setOpen(false)

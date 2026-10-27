@@ -21,3 +21,8 @@ export type EmployeeInput = z.input<typeof employeeSchema>
 export const updateEmployeeSchema = employeeSchema.extend({ id })
 export const employeeIdSchema = z.object({ id })
 export const employeeStatusSchema = z.object({ id, status: z.enum(EmployeeStatus) })
+
+export const employeePhotoSchema = z.object({
+  id,
+  photo: z.instanceof(File, { message: "Choose a photo" }),
+})
