@@ -1,4 +1,4 @@
-import type { EmployeeStatus, MemberStatus, PaymentMethod } from "@/generated/prisma/enums"
+import type { AttendanceStatus, EmployeeStatus, MemberStatus, PaymentMethod } from "@/generated/prisma/enums"
 
 export const PAYMENT_METHODS = ["CASH", "UPI", "CARD", "BANK_TRANSFER"] as const satisfies readonly PaymentMethod[]
 
@@ -39,3 +39,35 @@ export const EMPLOYEE_STATUS_LABELS: Record<EmployeeStatus, string> = {
 }
 
 export const EXPIRING_WINDOW_DAYS = 7
+
+export const EMPLOYEE_STATUS_VARIANT: Record<EmployeeStatus, "default" | "secondary" | "destructive" | "outline"> = {
+  ACTIVE: "default",
+  ON_LEAVE: "secondary",
+  TERMINATED: "destructive",
+}
+
+export const DESIGNATIONS = [
+  "Trainer",
+  "Personal trainer",
+  "Receptionist",
+  "Manager",
+  "Nutritionist",
+  "Cleaner",
+  "Security",
+] as const
+
+export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
+  PRESENT: "Present",
+  ABSENT: "Absent",
+  HALF_DAY: "Half day",
+  LEAVE: "Leave",
+}
+
+export const ATTENDANCE_STATUS_VARIANT: Record<AttendanceStatus, "default" | "secondary" | "destructive" | "outline"> = {
+  PRESENT: "default",
+  HALF_DAY: "secondary",
+  LEAVE: "outline",
+  ABSENT: "destructive",
+}
+
+export const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const

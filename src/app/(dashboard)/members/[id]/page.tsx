@@ -1,20 +1,19 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { formatDistanceStrict } from "date-fns"
 import { ArrowLeftIcon, IdCardIcon, RefreshCwIcon } from "lucide-react"
 
 import { AssignMembershipDialog } from "@/components/members/assign-membership-dialog"
 import { AttendanceHistory, MembershipHistory, PaymentHistory } from "@/components/members/member-history"
 import { MemberDetails } from "@/components/members/profile/member-details"
-import { MemberStats } from "@/components/members/profile/member-stats"
+import { StatTiles } from "@/components/shared/stat-tiles"
 import { MembershipStatusCard } from "@/components/members/profile/membership-status-card"
 import { ProfileCard } from "@/components/members/profile/profile-card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
-import { addDays, formatDate, formatINR, toDateInput } from "@/lib/format"
+import { addDays, formatDate, formatINR, tenure, toDateInput } from "@/lib/format"
 import { syncMemberStatuses } from "@/lib/members"
 import { can } from "@/lib/permissions"
 import { memberPhotoUrl } from "@/lib/uploads"
@@ -135,12 +134,12 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
             now={now}
           />
 
-          <MemberStats
+          <StatTiles
             items={[
               { label: "Total paid", value: formatINR(paymentTotals._sum.amount ?? 0) },
               { label: "Visits, 30 days", value: String(visitsLast30) },
               { label: "Last visit", value: visits[0] ? formatDate(visits[0].checkIn, "dd MMM") : "Never" },
-              { label: "Member for", value: formatDistanceStrict(member.joinedAt, now) },
+              { label: "Member for", value: tenure(member.joinedAt, now) === "today" ? "Joined today" : tenure(member.joinedAt, now) },
             ]}
           />
 

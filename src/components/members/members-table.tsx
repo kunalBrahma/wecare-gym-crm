@@ -4,7 +4,7 @@ import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { ChevronRightIcon } from "lucide-react"
 
-import { MemberAvatar } from "@/components/members/member-avatar"
+import { PersonAvatar } from "@/components/shared/person-avatar"
 import { MemberStatusBadge } from "@/components/members/member-status-badge"
 import { DataTable } from "@/components/shared/data-table"
 import { Button } from "@/components/ui/button"
@@ -55,7 +55,7 @@ export function MembersTable({
       header: "Member",
       cell: ({ row }) => (
         <div className="flex min-w-0 items-center gap-3">
-          <MemberAvatar name={row.original.name} photoUrl={row.original.photoUrl} />
+          <PersonAvatar name={row.original.name} photoUrl={row.original.photoUrl} />
           <div className="min-w-0">
             <Link href={`/members/${row.original.id}`} className="font-medium hover:underline">
               {row.original.name}
@@ -96,7 +96,7 @@ export function MembersTable({
           href={`/members/${m.id}`}
           className="flex items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50"
         >
-          <MemberAvatar name={m.name} photoUrl={m.photoUrl} size="md" className="self-start" />
+          <PersonAvatar name={m.name} photoUrl={m.photoUrl} size="md" className="self-start" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">

@@ -71,14 +71,14 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 4: Employees
 
-- [ ] Employee zod schema
-- [ ] Employee list with search, status filter, pagination
-- [ ] Add employee form
-- [ ] Edit employee form
-- [ ] Soft delete employee with confirm dialog
-- [ ] Auto-generate employee code
-- [ ] Employee profile page (details, attendance history, salary payouts)
-- [ ] Status change: active, on leave, terminated
+- [x] Employee zod schema
+- [x] Employee list with search, status filter, pagination
+- [x] Add employee form
+- [x] Edit employee form
+- [x] Soft delete employee with confirm dialog
+- [x] Auto-generate employee code
+- [x] Employee profile page (details, attendance history, salary payouts; payouts are recorded in Phase 6)
+- [x] Status change: active, on leave, terminated
 
 ## Phase 5: Attendance
 
@@ -179,3 +179,5 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Removed `next-themes`: with React 19.3 its client-rendered inline <script> triggered a dev console error. The theme now follows the Next.js "preventing flash before hydration" guide: `THEME_SCRIPT` (`lib/theme-script.ts`) runs in <head> via `InlineScript`, and `useTheme()` / `setTheme()` live in `lib/theme.ts` (useSyncExternalStore, hydration-safe, follows the OS when set to System). Same localStorage key as before, so saved choices carry over.
 - 2026-10-27: Member photos (optional): resized to 512px square in the browser, checked by magic bytes on the server (max 900 KB), stored in `UPLOAD_DIR` (default `./storage/uploads`, gitignored) and served by `/api/uploads/members/[file]` only to staff with `members:read`. **Phase 8: mount a named volume at `UPLOAD_DIR` in both compose files, and include it in backups.**
 - 2026-10-27: Member profile redesigned: sticky profile card (photo editor, code/since/mobile, Call/WhatsApp/Email, renew, edit, more menu) beside a membership status card with progress and expiry warning, stat tiles, and tabs. `react-icons` added for the WhatsApp logo (approved exception in CLAUDE.md).
+- 2026-10-27: Employees: codes `EMP-0001`…, designation from a preset list or a custom title, salary in paise, status changes from the profile (Terminated asks for confirmation), soft delete. Salary edits log before/after in the activity log. `PersonAvatar`, `ContactButtons` and `StatTiles` moved to `components/shared/` and are used by both profiles. `tenure()` gives whole-unit durations ("today", "26 days", "3 months").
+- 2026-10-27: Test data: employee EMP-0001 Suresh Kumar (Yoga instructor, ₹20,000, active); EMP-0002 Meena Iyer (soft-deleted).

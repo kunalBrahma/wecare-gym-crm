@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { CameraIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import { MemberAvatar } from "@/components/members/member-avatar"
+import { PersonAvatar } from "@/components/shared/person-avatar"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { resizeImage } from "@/lib/resize-image"
@@ -53,7 +53,7 @@ export function PhotoPicker({
 
   return (
     <div className="flex items-center gap-4">
-      <MemberAvatar name={name || "?"} photoUrl={shownUrl} size="lg" />
+      <PersonAvatar name={name || "?"} photoUrl={shownUrl} size="lg" />
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
           <Button

@@ -10,7 +10,7 @@ function idsFor(items: { entity: string; entityId: string | null }[], entity: st
 export async function activityTargetNames(
   items: { entity: string; entityId: string | null }[],
 ): Promise<Record<string, string>> {
-  const [users, members, plans, memberships] = await Promise.all([
+  const [users, members, plans, memberships, employees] = await Promise.all([
     db.user.findMany({ where: { id: { in: idsFor(items, "user") } }, select: { id: true, name: true } }),
     db.member.findMany({
       where: { id: { in: idsFor(items, "member") } },
@@ -21,11 +21,16 @@ export async function activityTargetNames(
       where: { id: { in: idsFor(items, "membership") } },
       select: { id: true, plan: { select: { name: true } }, member: { select: { name: true } } },
     }),
+    db.employee.findMany({
+      where: { id: { in: idsFor(items, "employee") } },
+      select: { id: true, name: true, employeeCode: true },
+    }),
   ])
   return Object.fromEntries([
     ...users.map((u) => [u.id, u.name]),
     ...members.map((m) => [m.id, `${m.name} (${m.memberCode})`]),
     ...plans.map((p) => [p.id, p.name]),
     ...memberships.map((m) => [m.id, `${m.member.name}, ${m.plan.name}`]),
+    ...employees.map((e) => [e.id, `${e.name} (${e.employeeCode})`]),
   ])
 }

@@ -5,7 +5,7 @@ import { CameraIcon, ImageUpIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { removeMemberPhoto, updateMemberPhoto } from "@/actions/members"
-import { MemberAvatar } from "@/components/members/member-avatar"
+import { PersonAvatar } from "@/components/shared/person-avatar"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -57,7 +57,7 @@ export function MemberPhotoEditor({
 
   return (
     <div className="relative">
-      <MemberAvatar name={name} photoUrl={photoUrl} size="xl" />
+      <PersonAvatar name={name} photoUrl={photoUrl} size="xl" />
       {pending && (
         <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/70">
           <Spinner className="size-6" />

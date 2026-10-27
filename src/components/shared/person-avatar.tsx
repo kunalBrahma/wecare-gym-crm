@@ -10,7 +10,7 @@ const SIZES = {
   xl: { box: "size-24 sm:size-28", text: "text-3xl" },
 } as const
 
-export function MemberAvatar({
+export function PersonAvatar({
   name,
   photoUrl,
   size = "sm",
