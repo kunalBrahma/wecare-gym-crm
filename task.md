@@ -26,13 +26,13 @@ Legend: `[ ]` todo, `[x]` done
 - [x] Run first migration
 - [x] `lib/db.ts` Prisma singleton with `PrismaPg` adapter
 - [x] Seed script: one admin user, default expense categories, sample plans
-- [ ] Auth.js credentials login
+- [x] Auth.js credentials login
 - [x] Login page with react-hook-form
 - [x] `src/proxy.ts` to protect `(dashboard)` routes (session cookie only, no DB)
 - [x] `lib/permissions.ts` with permission keys and `can()` helper
-- [ ] Dashboard shell: sidebar, header, theme toggle, user menu
-- [ ] Sidebar hides items without read permission
-- [ ] Mobile sidebar as sheet
+- [x] Dashboard shell: sidebar, header, theme toggle, user menu
+- [x] Sidebar hides items without read permission (filter via `meetsRequirement`; re-verified with a real sub admin in Phase 2)
+- [x] Mobile sidebar as sheet
 - [x] Shared components: `PageHeader`, `DataTable`, `ConfirmDialog`, `EmptyState`, `ResponsiveDialog`, `SubmitButton`, `ListPagination`, `SearchInput`, `SelectFilter`
 
 ## Phase 2: Admin and access control
@@ -170,4 +170,4 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Pinned `@tanstack/react-table` to v8 (v9 changed the API the shadcn data-table pattern uses). `cacheComponents` and `partialPrefetching` removed from next.config.
 - 2026-10-27: Button, input and select heights raised to 40px below `md` (tap target rule); desktop keeps the compact shadcn sizes.
 - 2026-10-27: Session JWT carries role + permissions for the proxy's optimistic check; `getCurrentUser()` reloads the user from the DB on every request so deactivation and permission changes apply immediately.
-- 2026-10-27: Seed reads `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. A generated password is already in your local `.env`.
+- 2026-10-27: Seed reads `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. Local dev admin set to the credentials you chose (in `.env`). Use a strong password in production.
