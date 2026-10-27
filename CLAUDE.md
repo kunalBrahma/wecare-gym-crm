@@ -125,6 +125,7 @@ docker-compose.prod.yml      # production (app + postgres)
 
 - Every form uses `react-hook-form` with `zodResolver`. The shadcn registry for this style (`radix-nova`) has no `form` component; use `Controller` + shadcn `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup` (see `src/components/auth/login-form.tsx`).
 - Use `SubmitButton` from `components/shared/submit-button.tsx` and `ResponsiveDialog` for forms in dialogs.
+- Every password field uses `PasswordInput` from `components/shared/password-input.tsx` (show/hide toggle). Never a plain `<Input type="password">`.
 - One zod schema per entity in `src/schemas/`. The same schema validates on the client and again in the server action.
 - Submit button shows a pending state and is disabled while submitting.
 - Never trust client input. Re-validate on the server.
