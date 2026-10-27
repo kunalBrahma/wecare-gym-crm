@@ -11,6 +11,8 @@ const ACTION_LABELS: Record<string, string> = {
   "member.create": "Added a member",
   "member.update": "Updated a member",
   "member.delete": "Deleted a member",
+  "member.photo": "Changed a member photo",
+  "member.photo_remove": "Removed a member photo",
   "membership.create": "Sold a membership",
 }
 

@@ -82,6 +82,7 @@ model Member {
   address        String?
   emergencyName  String?
   emergencyPhone String?
+  photo          String?
   status         MemberStatus @default(INACTIVE)
   joinedAt       DateTime     @default(now())
   deletedAt      DateTime?

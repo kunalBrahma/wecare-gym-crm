@@ -227,7 +227,7 @@ Rules:
 
 - Do not create `middleware.ts`, and do not read `params`, `searchParams`, `cookies()` or `headers()` synchronously.
 - Do not query the database inside `proxy.ts`.
-- Do not add UI libraries besides shadcn/ui and its dependencies.
+- Do not add UI libraries besides shadcn/ui and its dependencies. Exception approved by the user: `react-icons` for brand icons lucide does not have (e.g. `FaWhatsapp`). Use lucide for everything else.
 - Do not write raw SQL unless Prisma cannot do it.
 - Do not store passwords in plain text. Hash with `bcrypt`.
 - Do not skip the permission check because the UI already hides the button.

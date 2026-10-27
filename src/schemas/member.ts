@@ -31,3 +31,8 @@ export type MemberInput = z.input<typeof memberSchema>
 
 export const updateMemberSchema = memberSchema.extend({ id })
 export const memberIdSchema = z.object({ id })
+
+export const memberPhotoSchema = z.object({
+  id,
+  photo: z.instanceof(File, { message: "Choose a photo" }),
+})

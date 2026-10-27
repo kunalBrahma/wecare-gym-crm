@@ -1,7 +1,7 @@
 "use client"
 
 import { EllipsisVerticalIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
-import { useTheme } from "next-themes"
+import { useTheme } from "@/lib/theme"
 
 import { logout } from "@/actions/auth"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"

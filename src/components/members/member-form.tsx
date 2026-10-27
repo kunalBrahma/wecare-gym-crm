@@ -1,13 +1,14 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
-import { createMember, updateMember } from "@/actions/members"
+import { createMember, removeMemberPhoto, updateMember, updateMemberPhoto } from "@/actions/members"
+import { type PhotoChange, PhotoPicker } from "@/components/members/photo-picker"
 import { DatePicker } from "@/components/shared/date-picker"
 import { PhoneInput } from "@/components/shared/phone-input"
 import { SubmitButton } from "@/components/shared/submit-button"
@@ -20,22 +21,40 @@ import { Textarea } from "@/components/ui/textarea"
 import { GENDER_LABELS, GENDERS } from "@/lib/constants"
 import { type MemberInput, memberSchema } from "@/schemas/member"
 
-export function MemberForm({ memberId, defaultValues }: { memberId?: string; defaultValues: MemberInput }) {
+export function MemberForm({
+  memberId,
+  defaultValues,
+  photoUrl = null,
+}: {
+  memberId?: string
+  defaultValues: MemberInput
+  photoUrl?: string | null
+}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const [photo, setPhoto] = useState<PhotoChange>({ kind: "keep" })
   const form = useForm<MemberInput>({ resolver: zodResolver(memberSchema), defaultValues })
+  const name = useWatch({ control: form.control, name: "name" })
   const thisYear = new Date().getFullYear()
+
+  async function applyPhoto(id: string) {
+    if (photo.kind === "keep") return
+    const result = photo.kind === "set" ? await updateMemberPhoto({ id, photo: photo.file }) : await removeMemberPhoto({ id })
+    if (!result.success) toast.error(`Details saved, but the photo was not: ${result.error}`)
+  }
 
   function onSubmit(values: MemberInput) {
     startTransition(async () => {
       if (memberId) {
         const result = await updateMember({ ...values, id: memberId })
         if (!result.success) return void toast.error(result.error)
+        await applyPhoto(memberId)
         toast.success("Member updated")
         router.push(`/members/${memberId}`)
       } else {
         const result = await createMember(values)
         if (!result.success) return void toast.error(result.error)
+        await applyPhoto(result.data.id)
         toast.success(`Member added as ${result.data.memberCode}`)
         router.push(`/members/${result.data.id}`)
       }
@@ -51,6 +70,7 @@ export function MemberForm({ memberId, defaultValues }: { memberId?: string; def
           </CardHeader>
           <CardContent>
             <FieldGroup>
+              <PhotoPicker name={name} currentUrl={photoUrl} value={photo} onChange={setPhoto} disabled={pending} />
               <Controller
                 control={form.control}
                 name="name"

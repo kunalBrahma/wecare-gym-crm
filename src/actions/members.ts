@@ -7,7 +7,8 @@ import { ActionError, createAction } from "@/lib/action"
 import { db } from "@/lib/db"
 import { dateInputToIST } from "@/lib/format"
 import { nextMemberCode } from "@/lib/members"
-import { memberIdSchema, memberSchema, updateMemberSchema } from "@/schemas/member"
+import { deleteMemberPhoto, MAX_PHOTO_BYTES, saveMemberPhoto, sniffImage } from "@/lib/uploads"
+import { memberIdSchema, memberPhotoSchema, memberSchema, updateMemberSchema } from "@/schemas/member"
 
 type MemberData = Prisma.MemberUncheckedCreateInput
 
@@ -96,4 +97,37 @@ export const deleteMember = createAction({
   },
   log: (input) => ({ action: "member.delete", entity: "member", entityId: input.id }),
   revalidate: ["/members"],
+})
+
+export const updateMemberPhoto = createAction({
+  permission: "members:update",
+  schema: memberPhotoSchema,
+  async handler({ id, photo }) {
+    if (photo.size > MAX_PHOTO_BYTES) throw new ActionError("Photo is too large. Use an image under 900 KB.")
+    const member = await db.member.findFirst({ where: { id, deletedAt: null }, select: { photo: true } })
+    if (!member) throw new ActionError("Member not found.")
+
+    const bytes = new Uint8Array(await photo.arrayBuffer())
+    const type = sniffImage(bytes)
+    if (!type) throw new ActionError("Upload a JPG, PNG or WebP image.")
+
+    const fileName = await saveMemberPhoto(id, bytes, type)
+    await db.member.update({ where: { id }, data: { photo: fileName } })
+    await deleteMemberPhoto(member.photo)
+  },
+  log: (input) => ({ action: "member.photo", entity: "member", entityId: input.id }),
+  revalidate: (input) => ["/members", `/members/${input.id}`],
+})
+
+export const removeMemberPhoto = createAction({
+  permission: "members:update",
+  schema: memberIdSchema,
+  async handler({ id }) {
+    const member = await db.member.findFirst({ where: { id, deletedAt: null }, select: { photo: true } })
+    if (!member) throw new ActionError("Member not found.")
+    await db.member.update({ where: { id }, data: { photo: null } })
+    await deleteMemberPhoto(member.photo)
+  },
+  log: (input) => ({ action: "member.photo_remove", entity: "member", entityId: input.id }),
+  revalidate: (input) => ["/members", `/members/${input.id}`],
 })
