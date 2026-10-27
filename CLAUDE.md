@@ -153,7 +153,7 @@ Permissions are `module:action` keys, for example `members:create`, `finance:rea
 - Modules: `members`, `employees`, `attendance`, `memberships`, `finance`, `reports`, `settings`.
 - Actions: `read`, `create`, `update`, `delete`.
 - A sub admin stores a list of permission keys. The admin edits them from a checkbox matrix in `/admin`.
-- Enforce permissions in three places: `proxy.ts` (route level, optimistic, reading the session only), server actions (mutation level), and UI (hide buttons and nav items). The server check is the one that counts. The UI check is only for UX.
+- Enforce permissions in three places: route level (`proxy.ts` checks sign-in and admin-only routes from the JWT; each module's `layout.tsx` calls `requireAccess()` against fresh DB permissions, since JWT permissions go stale), server actions (mutation level), and UI (hide buttons and nav items). The server check is the one that counts. The UI check is only for UX.
 - Use `can(user, "members:delete")` from `lib/permissions.ts` everywhere. Do not compare role strings inline.
 - Nobody can edit their own permissions. The last active admin cannot be deleted or deactivated.
 

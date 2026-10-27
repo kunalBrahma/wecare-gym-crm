@@ -37,21 +37,21 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 2: Admin and access control
 
-- [ ] Sub admin list page
-- [ ] Create sub admin form (name, email, password)
-- [ ] Edit sub admin
-- [ ] Activate / deactivate sub admin
-- [ ] Reset sub admin password
-- [ ] Permission matrix UI (module x action checkboxes)
-- [ ] Permission presets: Front Desk, Accountant, Manager
-- [ ] Save permissions to `User.permissions`
-- [ ] Enforce permissions in `proxy.ts` (route level)
-- [ ] Enforce permissions in every server action
-- [ ] Hide UI actions the user cannot perform
-- [ ] Block self permission edits
-- [ ] Block deleting or deactivating the last admin
-- [ ] Activity log writes on all mutations
-- [ ] Activity log viewer in admin
+- [x] Sub admin list page
+- [x] Create sub admin form (name, email, password)
+- [x] Edit sub admin
+- [x] Activate / deactivate sub admin
+- [x] Reset sub admin password
+- [x] Permission matrix UI (module x action checkboxes)
+- [x] Permission presets: Front Desk, Accountant, Manager
+- [x] Save permissions to `User.permissions`
+- [x] Enforce permissions at route level (`proxy.ts`: signed in + admin-only; each module `layout.tsx`: `requireAccess` with fresh DB permissions)
+- [x] Enforce permissions in every server action (`createAction` pipeline; re-audit in Phase 9)
+- [x] Hide UI actions the user cannot perform (sidebar + admin pages; per-module buttons use `can()` as each module is built)
+- [x] Block self permission edits
+- [x] Block deleting or deactivating the last admin (v1 has no user delete; accounts are deactivated so history is kept)
+- [x] Activity log writes on all mutations
+- [x] Activity log viewer in admin
 
 ## Phase 3: Members and memberships
 
@@ -171,3 +171,5 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Session JWT carries role + permissions for the proxy's optimistic check; `getCurrentUser()` reloads the user from the DB on every request so deactivation and permission changes apply immediately.
 - 2026-10-27: Seed reads `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. Local dev admin set to the credentials you chose (in `.env`). Use a strong password in production.
 - 2026-10-27: Git workflow changed: work directly on `main`, commit per phase locally, the user pushes. No branches or PRs. Branch protection dropped from Phase 8.
+- 2026-10-27: Route-level permission checks moved from `proxy.ts` to module layouts. JWT permissions go stale when an admin edits them, so the proxy now only checks sign-in and admin-only routes (roles never change); `requireAccess()` in each module layout reads fresh permissions from the DB. Verified: a newly granted permission works on the next page load without re-login; deactivation signs the user out on their next request.
+- 2026-10-27: Test sub admin `frontdesk@wecaregym.test` (Front Desk preset) exists in the local DB. Reset its password from /admin if you want to sign in as it.
