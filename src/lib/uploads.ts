@@ -10,8 +10,10 @@ const FILE_NAME = /^[a-z0-9]+-[a-f0-9]{16}\.(webp|jpg|png)$/
 
 type ImageType = { ext: "webp" | "jpg" | "png"; mime: string }
 
+// Runtime data, not part of the build: keep Turbopack from tracing this path
+// into the standalone output.
 function uploadRoot(): string {
-  return path.resolve(process.env.UPLOAD_DIR ?? "./storage/uploads")
+  return path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR ?? "./storage/uploads")
 }
 
 /** Identifies the image from its first bytes, not the client-supplied type. */

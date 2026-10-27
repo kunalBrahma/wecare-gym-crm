@@ -132,7 +132,7 @@ Legend: `[ ]` todo, `[x]` done
 - [ ] Run as non-root user in runner stage
 - [ ] Entrypoint runs `prisma migrate deploy` before starting the server
 - [ ] `HEALTHCHECK` in Dockerfile
-- [ ] `docker-compose.yml` for dev (app + postgres, named volume, healthcheck)
+- [ ] `docker-compose.yml` for dev (app + postgres, named volumes for DB and uploads, healthcheck)
 - [ ] `docker-compose.prod.yml` for production
 - [ ] `.env.example` with all variable names
 - [ ] Test full stack locally with `docker compose up --build`
@@ -177,3 +177,5 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Member codes are `WG-0001`… taken from the newest member inside a transaction, retried on a unique clash. Phones are normalised to 10 digits (`+91`, `0`, spaces and dashes stripped) and unique across all members, including deleted ones.
 - 2026-10-27: Test data in the local DB: members WG-0001 Rahul Verma (Monthly + upcoming Quarterly), WG-0002 Anita Desai (expiring in 5 days), WG-0003 Vikram Singh (soft-deleted).
 - 2026-10-27: Removed `next-themes`: with React 19.3 its client-rendered inline <script> triggered a dev console error. The theme now follows the Next.js "preventing flash before hydration" guide: `THEME_SCRIPT` (`lib/theme-script.ts`) runs in <head> via `InlineScript`, and `useTheme()` / `setTheme()` live in `lib/theme.ts` (useSyncExternalStore, hydration-safe, follows the OS when set to System). Same localStorage key as before, so saved choices carry over.
+- 2026-10-27: Member photos (optional): resized to 512px square in the browser, checked by magic bytes on the server (max 900 KB), stored in `UPLOAD_DIR` (default `./storage/uploads`, gitignored) and served by `/api/uploads/members/[file]` only to staff with `members:read`. **Phase 8: mount a named volume at `UPLOAD_DIR` in both compose files, and include it in backups.**
+- 2026-10-27: Member profile redesigned: sticky profile card (photo editor, code/since/mobile, Call/WhatsApp/Email, renew, edit, more menu) beside a membership status card with progress and expiry warning, stat tiles, and tabs. `react-icons` added for the WhatsApp logo (approved exception in CLAUDE.md).
