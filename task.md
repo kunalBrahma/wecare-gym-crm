@@ -1,0 +1,168 @@
+# task.md
+
+Check items off as they are finished. A task is done only when it works on mobile (360px) and desktop, passes `bun run typecheck` and `bun run lint`, and has permission checks on the server.
+
+Legend: `[ ]` todo, `[x]` done
+
+---
+
+## Phase 1: Foundation
+
+- [x] Create Next.js app (Next 16.4.3, React 19.2, App Router, TypeScript, Tailwind v4)
+- [ ] Move `app/` to `src/app/`, point `@/*` at `./src/*`
+- [ ] Switch to bun: delete `package-lock.json`, run `bun install`, commit `bun.lock`
+- [ ] Add scripts: `"typecheck": "next typegen && tsc --noEmit"`, `"lint": "eslint ."`
+- [ ] `next.config.ts`: `output: "standalone"`, `typedRoutes: true` (no webpack config)
+- [ ] Restore the Next.js agent-rules block in `AGENTS.md` (`next dev` re-adds it anyway)
+- [x] `.gitignore`: add `!.env.example`
+- [ ] `.gitignore`: add `src/generated/` (with the Prisma setup)
+- [ ] Init shadcn/ui (`bunx shadcn@latest init`)
+- [ ] Add dashboard-01 block (`bunx shadcn@latest add dashboard-01`)
+- [ ] Install base shadcn components (see plan.md list)
+- [ ] Install deps: prisma, @prisma/client, @prisma/adapter-pg, pg, dotenv, react-hook-form, zod, @hookform/resolvers, next-auth@beta, bcryptjs, date-fns, @tanstack/react-table
+- [x] Set up `.env` and `.env.example` (`POSTGRES_*`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST`)
+- [ ] `prisma.config.ts` (schema path, datasource URL, seed command)
+- [ ] Write Prisma schema from plan.md (`prisma-client` generator, output `src/generated/prisma`)
+- [ ] Run first migration
+- [ ] `lib/db.ts` Prisma singleton with `PrismaPg` adapter
+- [ ] Seed script: one admin user, default expense categories, sample plans
+- [ ] Auth.js credentials login
+- [ ] Login page with react-hook-form
+- [ ] `src/proxy.ts` to protect `(dashboard)` routes (session cookie only, no DB)
+- [ ] `lib/permissions.ts` with permission keys and `can()` helper
+- [ ] Dashboard shell: sidebar, header, theme toggle, user menu
+- [ ] Sidebar hides items without read permission
+- [ ] Mobile sidebar as sheet
+- [ ] Shared components: `PageHeader`, `DataTable`, `ConfirmDialog`, `EmptyState`
+
+## Phase 2: Admin and access control
+
+- [ ] Sub admin list page
+- [ ] Create sub admin form (name, email, password)
+- [ ] Edit sub admin
+- [ ] Activate / deactivate sub admin
+- [ ] Reset sub admin password
+- [ ] Permission matrix UI (module x action checkboxes)
+- [ ] Permission presets: Front Desk, Accountant, Manager
+- [ ] Save permissions to `User.permissions`
+- [ ] Enforce permissions in `proxy.ts` (route level)
+- [ ] Enforce permissions in every server action
+- [ ] Hide UI actions the user cannot perform
+- [ ] Block self permission edits
+- [ ] Block deleting or deactivating the last admin
+- [ ] Activity log writes on all mutations
+- [ ] Activity log viewer in admin
+
+## Phase 3: Members and memberships
+
+- [ ] Membership plan CRUD (name, duration, price, active)
+- [ ] Member zod schema
+- [ ] Member list with search, status filter, pagination
+- [ ] Add member form
+- [ ] Edit member form
+- [ ] Soft delete member with confirm dialog
+- [ ] Auto-generate member code
+- [ ] Assign membership plan to member
+- [ ] Renew membership
+- [ ] Record payment on assign/renew
+- [ ] Status auto-update when membership expires
+- [ ] Member profile page with tabs (overview, memberships, attendance, payments)
+- [ ] Expiring soon list (next 7 days)
+
+## Phase 4: Employees
+
+- [ ] Employee zod schema
+- [ ] Employee list with search, status filter, pagination
+- [ ] Add employee form
+- [ ] Edit employee form
+- [ ] Soft delete employee with confirm dialog
+- [ ] Auto-generate employee code
+- [ ] Employee profile page (details, attendance history, salary payouts)
+- [ ] Status change: active, on leave, terminated
+
+## Phase 5: Attendance
+
+- [ ] Member check-in (search by name, phone or code)
+- [ ] Member check-out
+- [ ] Block check-in when membership is not active
+- [ ] Block duplicate open check-in
+- [ ] Employee check-in / check-out
+- [ ] Employee status marking (present, absent, half day, leave)
+- [ ] Daily attendance view with date picker
+- [ ] Monthly calendar view per person
+- [ ] Manual correction with edit log
+- [ ] Attendance tabs: members and employees
+- [ ] Today's attendance summary cards
+
+## Phase 6: Finance
+
+- [ ] Expense category CRUD
+- [ ] Expense CRUD (amount, category, date, method, note)
+- [ ] Expense list with date range and category filters
+- [ ] Monthly budget per category
+- [ ] Budget vs spent progress bars
+- [ ] Warning state at 80 percent of budget
+- [ ] Payments list (member income)
+- [ ] Salary payout recording per employee per month
+- [ ] Monthly summary: income, expenses, net
+- [ ] Category breakdown chart
+- [ ] Income vs expense trend chart (last 6 months)
+
+## Phase 7: Dashboard and polish
+
+- [ ] Dashboard stat cards (active members, today's check-ins, income, expenses)
+- [ ] Dashboard charts (income vs expense, attendance trend)
+- [ ] Recent activity list
+- [ ] Expiring memberships widget
+- [ ] Skeleton loaders on every list and page
+- [ ] Empty state on every list
+- [ ] Error boundaries and not-found pages
+- [ ] Toast feedback on every mutation
+- [ ] Mobile pass: every page at 360px
+- [ ] Tablet pass: 768px
+- [ ] Dark mode check
+- [ ] Keyboard and focus check on forms and dialogs
+- [ ] Seed demo data
+
+## Phase 8: Docker and CI/CD
+
+- [ ] `/api/health` route with DB check
+- [ ] `.dockerignore`
+- [ ] Multi-stage `Dockerfile` (deps, builder, runner)
+- [ ] Run as non-root user in runner stage
+- [ ] Entrypoint runs `prisma migrate deploy` before starting the server
+- [ ] `HEALTHCHECK` in Dockerfile
+- [ ] `docker-compose.yml` for dev (app + postgres, named volume, healthcheck)
+- [ ] `docker-compose.prod.yml` for production
+- [ ] `.env.example` with all variable names
+- [ ] Test full stack locally with `docker compose up --build`
+- [ ] `.github/workflows/ci.yml`: install, lint, typecheck, prisma validate, build
+- [ ] Cache bun deps and Docker layers in CI
+- [ ] `.github/workflows/deploy.yml`: build image, push to GHCR with SHA tag
+- [ ] Deploy job: SSH to server, pull image, `compose up -d`
+- [ ] Post-deploy health check step
+- [ ] Add GitHub Actions secrets (SSH key, host, env values)
+- [ ] Protect `main` branch, require green CI
+- [ ] Database backup job (pg_dump on a schedule)
+- [ ] Document rollback steps in README
+
+## Phase 9: Hardening
+
+- [ ] Audit: every server action has session + permission + validation
+- [ ] Audit: all zod schemas re-validated on server
+- [ ] Audit: indexes on filtered and sorted columns
+- [ ] Audit: all lists paginated on the server
+- [ ] Rate limit login
+- [ ] Production env checklist
+- [ ] First production deploy
+- [ ] Write README with setup steps
+
+---
+
+## Notes
+
+Add blockers and decisions here as they come up.
+
+- 2026-10-27: Confirmed Next.js 16.4.3 is the latest stable. Docs updated for Next 16: `proxy.ts` replaces middleware, async request APIs, `PageProps` helpers from `next typegen`, Turbopack by default, `typedRoutes`, ESLint flat config. `cacheComponents` stays off for v1.
+- 2026-10-27: Moved the plan to Prisma 7 (stable 7.10.x): `prisma-client` generator, `prisma.config.ts`, `@prisma/adapter-pg`. Check against the Prisma 7 docs when writing the schema.
+- 2026-10-27: Auth.js v5 (`next-auth@beta`) supports Next 16 (peer range includes `^16`).- 2026-10-27: Local DB runs in Docker: container `wecaregymcrm-db` (postgres:18-alpine), database `wecaregymcrm_db`, user `wecaregym`, host port **5441** (bound to 127.0.0.1; 5432–5437 are taken by other projects on this machine), volume `wecaregymcrm_pgdata`. `docker-compose.yml` has only `db` for now; the `app` service comes with the Dockerfile in Phase 8. Postgres 18 mounts the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
