@@ -96,7 +96,7 @@ prisma/
 prisma.config.ts             # Prisma 7 config: schema path, DATABASE_URL, seed command
 .github/
   workflows/
-    ci.yml                   # lint, typecheck, build on every PR
+    ci.yml                   # lint, typecheck, prisma validate, build on every push
     deploy.yml               # build image, push to GHCR, deploy on main
 Dockerfile                   # multi-stage production image
 docker-compose.yml           # local dev (app + postgres)
@@ -186,7 +186,7 @@ Permissions are `module:action` keys, for example `members:create`, `finance:rea
 
 ## CI/CD (GitHub Actions)
 
-`ci.yml` runs on every pull request and every push:
+`ci.yml` runs on every push (and on pull requests, if any are opened):
 
 1. Checkout, set up bun, `bun install --frozen-lockfile`
 2. `bun run lint`
@@ -204,9 +204,14 @@ Permissions are `module:action` keys, for example `members:create`, `finance:rea
 Rules:
 
 - Secrets live in GitHub Actions secrets and on the server `.env`. Never in the repo.
-- `main` is protected. Merge only through a PR with green CI.
 - Cache bun dependencies and Docker layers to keep builds fast.
-- Database migrations ship in the same PR as the code that needs them.
+- Database migrations ship in the same commit as the code that needs them.
+
+## Git workflow
+
+- All work happens directly on `main`. No feature branches, no pull requests.
+- Commit locally when a phase (or a requested change) is done and its gates pass. The user pushes to GitHub themselves.
+- Never push, force-push, or create branches unless the user asks.
 
 ## Code style
 

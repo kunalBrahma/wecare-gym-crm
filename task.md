@@ -142,7 +142,6 @@ Legend: `[ ]` todo, `[x]` done
 - [ ] Deploy job: SSH to server, pull image, `compose up -d`
 - [ ] Post-deploy health check step
 - [ ] Add GitHub Actions secrets (SSH key, host, env values)
-- [ ] Protect `main` branch, require green CI
 - [ ] Database backup job (pg_dump on a schedule)
 - [ ] Document rollback steps in README
 
@@ -171,3 +170,4 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Button, input and select heights raised to 40px below `md` (tap target rule); desktop keeps the compact shadcn sizes.
 - 2026-10-27: Session JWT carries role + permissions for the proxy's optimistic check; `getCurrentUser()` reloads the user from the DB on every request so deactivation and permission changes apply immediately.
 - 2026-10-27: Seed reads `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. Local dev admin set to the credentials you chose (in `.env`). Use a strong password in production.
+- 2026-10-27: Git workflow changed: work directly on `main`, commit per phase locally, the user pushes. No branches or PRs. Branch protection dropped from Phase 8.
