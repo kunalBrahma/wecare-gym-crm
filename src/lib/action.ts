@@ -19,7 +19,8 @@ type LogEntry = {
 }
 
 type ActionConfig<S extends z.ZodType, T> = {
-  permission: RouteRequirement
+  /** `"SIGNED_IN"` is only for actions on the caller's own account (e.g. changing their password). */
+  permission: RouteRequirement | "SIGNED_IN"
   schema: S
   handler: (input: z.output<S>, ctx: { user: CurrentUser }) => Promise<T>
   log?: (input: z.output<S>, data: T) => LogEntry | null
@@ -35,7 +36,7 @@ export function createAction<S extends z.ZodType, T>(config: ActionConfig<S, T>)
     const user = await getCurrentUser()
     if (!user) return { success: false, error: "Your session has expired. Sign in again." }
 
-    if (!meetsRequirement(user, config.permission)) {
+    if (config.permission !== "SIGNED_IN" && !meetsRequirement(user, config.permission)) {
       return { success: false, error: "You do not have permission to do this." }
     }
 

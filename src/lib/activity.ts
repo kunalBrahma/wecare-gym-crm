@@ -35,6 +35,8 @@ const ACTION_LABELS: Record<string, string> = {
   "budget.copy": "Copied last month's budgets",
   "salary.create": "Recorded a salary payout",
   "salary.delete": "Deleted a salary payout",
+  "settings.update": "Updated gym details",
+  "user.password_change": "Changed their own password",
 }
 
 export function describeAction(action: string): string {
