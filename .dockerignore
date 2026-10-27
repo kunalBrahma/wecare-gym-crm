@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.github
+.env*
+!.env.example
+*.md
+storage
+src/generated
+tsconfig.tsbuildinfo
+.DS_Store
+Dockerfile
+docker-compose*.yml

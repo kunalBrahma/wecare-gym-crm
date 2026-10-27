@@ -126,24 +126,24 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 8: Docker and CI/CD
 
-- [ ] `/api/health` route with DB check
-- [ ] `.dockerignore`
-- [ ] Multi-stage `Dockerfile` (deps, builder, runner)
-- [ ] Run as non-root user in runner stage
-- [ ] Entrypoint runs `prisma migrate deploy` before starting the server
-- [ ] `HEALTHCHECK` in Dockerfile
-- [ ] `docker-compose.yml` for dev (app + postgres, named volumes for DB and uploads, healthcheck)
-- [ ] `docker-compose.prod.yml` for production
-- [ ] `.env.example` with all variable names
-- [ ] Test full stack locally with `docker compose up --build`
-- [ ] `.github/workflows/ci.yml`: install, lint, typecheck, prisma validate, build
-- [ ] Cache bun deps and Docker layers in CI
-- [ ] `.github/workflows/deploy.yml`: build image, push to GHCR with SHA tag
-- [ ] Deploy job: SSH to server, pull image, `compose up -d`
-- [ ] Post-deploy health check step
-- [ ] Add GitHub Actions secrets (SSH key, host, env values)
-- [ ] Database backup job (pg_dump on a schedule)
-- [ ] Document rollback steps in README
+- [x] `/api/health` route with DB check
+- [x] `.dockerignore`
+- [x] Multi-stage `Dockerfile` (deps, builder, runner)
+- [x] Run as non-root user in runner stage
+- [x] Entrypoint runs `prisma migrate deploy` before starting the server
+- [x] `HEALTHCHECK` in Dockerfile
+- [x] `docker-compose.yml` for dev (app + postgres, named volumes for DB and uploads, healthcheck)
+- [x] `docker-compose.prod.yml` for production
+- [x] `.env.example` with all variable names
+- [x] Test full stack locally with `docker compose up --build`
+- [x] `.github/workflows/ci.yml`: install, lint, typecheck, prisma validate, build
+- [x] Cache bun deps and Docker layers in CI
+- [x] `.github/workflows/deploy.yml`: build image, push to GHCR with SHA tag
+- [x] Deploy job: SSH to server, pull image, `compose up -d`
+- [x] Post-deploy health check step
+- [ ] Add GitHub Actions secrets (SSH key, host, env values) — **user**: see README "One-time setup"; also set repo workflow permissions to read/write and `DEPLOY_ENABLED=true`
+- [x] Database backup job (pg_dump on a schedule)
+- [x] Document rollback steps in README
 
 ## Phase 9: Hardening
 
@@ -187,3 +187,4 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Sample finance data (notes say "Sample data"): 26 expenses over 6 months, 4 budgets this month, 5 past payments for Rahul, Suresh paid for Sep and Oct.
 - 2026-10-27: Dashboard sections show only with the matching permission (members, attendance, finance; recent activity is admin-only). Small buttons, tabs and inline row links are 40px+ on phones and keep compact sizes from `md`.
 - 2026-10-27: Settings page built (it was in the plan's routes but missing from this checklist): gym profile (name shown in the sidebar, phone, email, address; editable with `settings:update`) and shortcuts. New `/account` page for every signed-in user (their access, change own password with the current one), linked from the user menu. `createAction` accepts `permission: "SIGNED_IN"` for actions on the caller's own account only.
+- 2026-10-27: Docker verified locally: image builds in ~3.5 min (556 MB), starts healthy, applies migrations on start, runs as uid 1001, app ~96 MB RAM (limit 512 MB), photo upload works into the `uploads` volume. Build stages run on node:24-slim with the bun binary copied from oven/bun (next and prisma CLIs need Node). Backups: `backup` sidecar in the prod compose (nightly pg_dump + uploads tarball, 14-day retention). Deploy job is gated by repo variable `DEPLOY_ENABLED`. Preflight FAIL to fix by the user: repo default workflow permissions are read-only (command in README).
