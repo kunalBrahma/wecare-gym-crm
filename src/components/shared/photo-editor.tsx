@@ -79,7 +79,7 @@ export function PhotoEditor({
                 size="icon"
                 variant="secondary"
                 disabled={pending}
-                className="absolute right-0 bottom-0 size-9 rounded-full border-2 border-card shadow-sm md:size-9"
+                className="absolute right-0 bottom-0 size-10 rounded-full border-2 border-card shadow-sm md:size-9"
                 aria-label={photoUrl ? "Change photo" : "Add photo"}
               >
                 <CameraIcon />

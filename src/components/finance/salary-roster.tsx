@@ -190,7 +190,7 @@ export function SalaryRoster({
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <PersonAvatar name={row.name} photoUrl={row.photoUrl} size="md" />
             <div className="min-w-0">
-              <Link href={`/employees/${row.employeeId}`} className="truncate font-medium hover:underline">
+              <Link href={`/employees/${row.employeeId}`} className="-my-2.5 inline-block py-2.5 max-w-full truncate align-bottom font-medium hover:underline">
                 {row.name}
               </Link>
               <p className="truncate text-sm text-muted-foreground">

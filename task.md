@@ -110,19 +110,19 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 7: Dashboard and polish
 
-- [ ] Dashboard stat cards (active members, today's check-ins, income, expenses)
-- [ ] Dashboard charts (income vs expense, attendance trend)
-- [ ] Recent activity list
-- [ ] Expiring memberships widget
-- [ ] Skeleton loaders on every list and page
-- [ ] Empty state on every list
-- [ ] Error boundaries and not-found pages
-- [ ] Toast feedback on every mutation
-- [ ] Mobile pass: every page at 360px
-- [ ] Tablet pass: 768px
-- [ ] Dark mode check
-- [ ] Keyboard and focus check on forms and dialogs
-- [ ] Seed demo data
+- [x] Dashboard stat cards (active members, today's check-ins, income, expenses)
+- [x] Dashboard charts (income vs expense, attendance trend)
+- [x] Recent activity list
+- [x] Expiring memberships widget
+- [x] Skeleton loaders on every list and page (`(dashboard)/loading.tsx` covers every route below it)
+- [x] Empty state on every list
+- [x] Error boundaries and not-found pages (`(dashboard)/error.tsx`, root `global-error.tsx`, root and dashboard `not-found.tsx`)
+- [x] Toast feedback on every mutation
+- [x] Mobile pass: every page at 360px (no horizontal overflow on 21 routes; all tap targets >= 40px)
+- [x] Tablet pass: 768px (no horizontal overflow on 16 routes)
+- [x] Dark mode check
+- [x] Keyboard and focus check on forms and dialogs (logical tab order, visible focus ring, every control has an accessible name; dialogs use Radix focus trapping)
+- [x] Seed demo data (`bun run db:seed-demo`: 30 members in every state, 4 staff, 30 days of visits, payouts, expenses, budgets)
 
 ## Phase 8: Docker and CI/CD
 
@@ -185,3 +185,4 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Employee photos: uploads generalised to `/api/uploads/[kind]/[file]` (members, employees) with per-kind read permission. Test data: member WG-0004 Karan Mehta (no plan).
 - 2026-10-27: Finance: income = membership payments; outgoings = expenses + salary payouts, grouped by the date money moved. Payroll is its own line ("Staff salaries"), not an expense category, so budgets cover expense categories only. Charts use validated colours: `--chart-1` income (blue), `--chart-2` expenses (orange); the 80% budget warning uses a separate `--warning` status token with icon + label. Budget setting via the dialog was not clicked through in the browser (display, warning and over-budget states verified with sample data).
 - 2026-10-27: Sample finance data (notes say "Sample data"): 26 expenses over 6 months, 4 budgets this month, 5 past payments for Rahul, Suresh paid for Sep and Oct.
+- 2026-10-27: Dashboard sections show only with the matching permission (members, attendance, finance; recent activity is admin-only). Small buttons, tabs and inline row links are 40px+ on phones and keep compact sizes from `md`.

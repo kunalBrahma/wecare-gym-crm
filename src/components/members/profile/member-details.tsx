@@ -48,13 +48,13 @@ export function MemberDetails({
     <div className="grid gap-4 xl:grid-cols-2">
       <Section title="Contact">
         <Row label="Mobile">
-          <a href={`tel:+91${member.phone}`} className="hover:underline" data-numeric>
+          <a href={`tel:+91${member.phone}`} className="-my-2.5 inline-block py-2.5 hover:underline" data-numeric>
             +91 {member.phone}
           </a>
         </Row>
         <Row label="Email">
           {member.email && (
-            <a href={`mailto:${member.email}`} className="hover:underline">
+            <a href={`mailto:${member.email}`} className="-my-2.5 inline-block py-2.5 hover:underline">
               {member.email}
             </a>
           )}
@@ -73,7 +73,7 @@ export function MemberDetails({
         <Row label="Name">{member.emergencyName}</Row>
         <Row label="Mobile">
           {member.emergencyPhone && (
-            <a href={`tel:+91${member.emergencyPhone}`} className="hover:underline" data-numeric>
+            <a href={`tel:+91${member.emergencyPhone}`} className="-my-2.5 inline-block py-2.5 hover:underline" data-numeric>
               +91 {member.emergencyPhone}
             </a>
           )}

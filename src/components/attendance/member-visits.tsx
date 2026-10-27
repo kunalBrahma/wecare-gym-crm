@@ -86,7 +86,7 @@ export function MemberVisits({
           <li key={v.id} className="flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap">
             <PersonAvatar name={v.name} photoUrl={v.photoUrl} size="md" />
             <div className="min-w-0 flex-1">
-              <Link href={`/members/${v.memberId}`} className="truncate font-medium hover:underline">
+              <Link href={`/members/${v.memberId}`} className="-my-2.5 inline-block py-2.5 max-w-full truncate align-bottom font-medium hover:underline">
                 {v.name}
               </Link>
               <p className="text-sm text-muted-foreground" data-numeric>

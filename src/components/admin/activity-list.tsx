@@ -14,15 +14,21 @@ export function ActivityList({
   items,
   showUser = true,
   targetNames = {},
+  framed = true,
 }: {
   items: ActivityItem[]
   showUser?: boolean
   targetNames?: Record<string, string>
+  /** Draw its own border; turn off when already inside a card. */
+  framed?: boolean
 }) {
   return (
-    <ol className="divide-y rounded-lg border">
+    <ol className={framed ? "divide-y rounded-lg border" : "-my-3 divide-y"}>
       {items.map((item) => (
-        <li key={item.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <li
+          key={item.id}
+          className={`flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${framed ? "p-4" : "py-3"}`}
+        >
           <div className="min-w-0">
             <p className="font-medium">{describeAction(item.action)}</p>
             <p className="truncate text-sm text-muted-foreground">

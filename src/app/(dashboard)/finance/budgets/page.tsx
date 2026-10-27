@@ -71,7 +71,7 @@ export default async function BudgetsPage(props: PageProps<"/finance/budgets">) 
                       month={month.month}
                       current={r.budget === null ? null : toRupees(r.budget)}
                       trigger={
-                        <Button variant="ghost" size="sm" className="h-9 md:h-7">
+                        <Button variant="ghost" size="sm" className="h-10 md:h-7">
                           {r.budget === null ? <PlusIcon /> : <PencilIcon />}
                           {r.budget === null ? "Set budget" : "Edit"}
                         </Button>

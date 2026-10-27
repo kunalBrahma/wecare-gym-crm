@@ -77,7 +77,7 @@ export function PermissionMatrix({
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 md:h-7"
+            className="h-10 md:h-7"
             disabled={disabled}
             onClick={() => onChange(preset.permissions)}
           >
@@ -88,7 +88,7 @@ export function PermissionMatrix({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-9 md:h-7"
+          className="h-10 md:h-7"
           disabled={disabled || value.length === 0}
           onClick={() => onChange([])}
         >
