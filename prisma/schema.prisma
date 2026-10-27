@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  SUB_ADMIN
+}
+
+enum MemberStatus {
+  ACTIVE
+  EXPIRED
+  FROZEN
+  INACTIVE
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(SUB_ADMIN)
+  permissions  String[]
+  isActive     Boolean  @default(true)
+  createdById  String?
+  createdBy    User?    @relation("CreatedBy", fields: [createdById], references: [id])
+  createdUsers User[]   @relation("CreatedBy")
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  activityLogs             ActivityLog[]
+  expenses                 Expense[]
+  editedMemberAttendance   MemberAttendance[]   @relation("MemberAttendanceEditor")
+  editedEmployeeAttendance EmployeeAttendance[] @relation("EmployeeAttendanceEditor")
+
+  @@index([role, isActive])
+}
+
+model GymSettings {
+  id        Int      @id @default(1)
+  name      String   @default("WeCare Gym")
+  phone     String?
+  email     String?
+  address   String?
+  updatedAt DateTime @updatedAt
+}
+
+model Member {
+  id             String       @id @default(cuid())
+  memberCode     String       @unique
+  name           String
+  phone          String       @unique
+  email          String?
+  gender         String?
+  dateOfBirth    DateTime?
+  address        String?
+  emergencyName  String?
+  emergencyPhone String?
+  status         MemberStatus @default(INACTIVE)
+  joinedAt       DateTime     @default(now())
+  deletedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  memberships MemberMembership[]
+  attendance  MemberAttendance[]
+  payments    Payment[]
+
+  @@index([status])
+  @@index([deletedAt])
+  @@index([createdAt])
+  @@index([name])
+}
+
+model MembershipPlan {
+  id           String   @id @default(cuid())
+  name         String
+  durationDays Int
+  price        Int
+  description  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships MemberMembership[]
+
+  @@index([isActive])
+}
+
+model MemberMembership {
+  id        String         @id @default(cuid())
+  memberId  String
+  planId    String
+  member    Member         @relation(fields: [memberId], references: [id])
+  plan      MembershipPlan @relation(fields: [planId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  price     Int
+  createdAt DateTime       @default(now())
+
+  payments Payment[]
+
+  @@index([memberId, endDate])
+  @@index([endDate])
+}
+
+model Payment {
+  id           String            @id @default(cuid())
+  memberId     String
+  membershipId String?
+  member       Member            @relation(fields: [memberId], references: [id])
+  membership   MemberMembership? @relation(fields: [membershipId], references: [id])
+  amount       Int
+  method       PaymentMethod
+  paidAt       DateTime          @default(now())
+  note         String?
+
+  @@index([paidAt])
+  @@index([memberId])
+  @@index([method])
+}
+
+model Employee {
+  id           String         @id @default(cuid())
+  employeeCode String         @unique
+  name         String
+  phone        String         @unique
+  email        String?
+  designation  String
+  salary       Int
+  joinedAt     DateTime
+  status       EmployeeStatus @default(ACTIVE)
+  address      String?
+  deletedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  attendance    EmployeeAttendance[]
+  salaryPayouts SalaryPayout[]
+
+  @@index([status])
+  @@index([deletedAt])
+  @@index([name])
+}
+
+model MemberAttendance {
+  id         String    @id @default(cuid())
+  memberId   String
+  member     Member    @relation(fields: [memberId], references: [id])
+  checkIn    DateTime  @default(now())
+  checkOut   DateTime?
+  date       DateTime  @db.Date
+  editedById String?
+  editedBy   User?     @relation("MemberAttendanceEditor", fields: [editedById], references: [id])
+  editedAt   DateTime?
+
+  @@index([date])
+  @@index([memberId, date])
+  @@index([memberId, checkOut])
+}
+
+model EmployeeAttendance {
+  id         String           @id @default(cuid())
+  employeeId String
+  employee   Employee         @relation(fields: [employeeId], references: [id])
+  date       DateTime         @db.Date
+  checkIn    DateTime?
+  checkOut   DateTime?
+  status     AttendanceStatus @default(PRESENT)
+  note       String?
+  editedById String?
+  editedBy   User?            @relation("EmployeeAttendanceEditor", fields: [editedById], references: [id])
+  editedAt   DateTime?
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([status])
+}
+
+model SalaryPayout {
+  id         String        @id @default(cuid())
+  employeeId String
+  employee   Employee      @relation(fields: [employeeId], references: [id])
+  month      Int
+  year       Int
+  amount     Int
+  paidAt     DateTime      @default(now())
+  method     PaymentMethod
+  note       String?
+
+  @@unique([employeeId, month, year])
+  @@index([year, month])
+  @@index([paidAt])
+}
+
+model ExpenseCategory {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  expenses  Expense[]
+  budgets   Budget[]
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  categoryId  String
+  category    ExpenseCategory @relation(fields: [categoryId], references: [id])
+  amount      Int
+  date        DateTime
+  method      PaymentMethod
+  note        String?
+  receiptUrl  String?
+  createdById String
+  createdBy   User            @relation(fields: [createdById], references: [id])
+  deletedAt   DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([date])
+  @@index([categoryId])
+  @@index([deletedAt])
+}
+
+model Budget {
+  id         String          @id @default(cuid())
+  categoryId String
+  category   ExpenseCategory @relation(fields: [categoryId], references: [id])
+  month      Int
+  year       Int
+  amount     Int
+
+  @@unique([categoryId, month, year])
+  @@index([year, month])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([entity, entityId])
+}

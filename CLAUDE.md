@@ -78,7 +78,12 @@ src/
     shared/                  # data-table, page-header, confirm-dialog, empty-state
     <feature>/               # feature specific components
   lib/
-    db.ts                    # prisma singleton
+    db.ts                    # prisma singleton (PrismaPg adapter)
+    auth.config.ts           # DB-free Auth.js config, shared with proxy.ts
+    dal.ts                   # getCurrentUser (fresh from DB), requireUser, requireAccess
+    action.ts                # createAction(): session -> permission -> zod -> handler -> log -> revalidate
+    format.ts                # formatINR, toPaise, IST date helpers
+    pagination.ts            # PAGE_SIZE, pageParams()
     auth.ts                  # Auth.js config
     permissions.ts           # permission keys + can() helper
     utils.ts
@@ -117,7 +122,8 @@ docker-compose.prod.yml      # production (app + postgres)
 
 ## Forms
 
-- Every form uses `react-hook-form` with shadcn `Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormMessage`.
+- Every form uses `react-hook-form` with `zodResolver`. The shadcn registry for this style (`radix-nova`) has no `form` component; use `Controller` + shadcn `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup` (see `src/components/auth/login-form.tsx`).
+- Use `SubmitButton` from `components/shared/submit-button.tsx` and `ResponsiveDialog` for forms in dialogs.
 - One zod schema per entity in `src/schemas/`. The same schema validates on the client and again in the server action.
 - Submit button shows a pending state and is disabled while submitting.
 - Never trust client input. Re-validate on the server.

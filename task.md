@@ -9,31 +9,31 @@ Legend: `[ ]` todo, `[x]` done
 ## Phase 1: Foundation
 
 - [x] Create Next.js app (Next 16.4.3, React 19.2, App Router, TypeScript, Tailwind v4)
-- [ ] Move `app/` to `src/app/`, point `@/*` at `./src/*`
-- [ ] Switch to bun: delete `package-lock.json`, run `bun install`, commit `bun.lock`
-- [ ] Add scripts: `"typecheck": "next typegen && tsc --noEmit"`, `"lint": "eslint ."`
-- [ ] `next.config.ts`: `output: "standalone"`, `typedRoutes: true` (no webpack config)
-- [ ] Restore the Next.js agent-rules block in `AGENTS.md` (`next dev` re-adds it anyway)
+- [x] Move `app/` to `src/app/`, point `@/*` at `./src/*`
+- [x] Switch to bun: delete `package-lock.json`, run `bun install`, commit `bun.lock`
+- [x] Add scripts: `"typecheck": "next typegen && tsc --noEmit"`, `"lint": "eslint ."`
+- [x] `next.config.ts`: `output: "standalone"`, `typedRoutes: true` (no webpack config)
+- [x] Restore the Next.js agent-rules block in `AGENTS.md` (`next dev` re-adds it anyway)
 - [x] `.gitignore`: add `!.env.example`
-- [ ] `.gitignore`: add `src/generated/` (with the Prisma setup)
-- [ ] Init shadcn/ui (`bunx shadcn@latest init`)
-- [ ] Add dashboard-01 block (`bunx shadcn@latest add dashboard-01`)
-- [ ] Install base shadcn components (see plan.md list)
-- [ ] Install deps: prisma, @prisma/client, @prisma/adapter-pg, pg, dotenv, react-hook-form, zod, @hookform/resolvers, next-auth@beta, bcryptjs, date-fns, @tanstack/react-table
+- [x] `.gitignore`: add `src/generated/` (with the Prisma setup)
+- [x] Init shadcn/ui (`bunx shadcn@latest init`)
+- [x] Add dashboard-01 block (`bunx shadcn@latest add dashboard-01`)
+- [x] Install base shadcn components (see plan.md list; `form` replaced by `field`, see Notes)
+- [x] Install deps: prisma, @prisma/client, @prisma/adapter-pg, pg, dotenv, react-hook-form, zod, @hookform/resolvers, next-auth@beta, bcryptjs, date-fns, @tanstack/react-table
 - [x] Set up `.env` and `.env.example` (`POSTGRES_*`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST`)
-- [ ] `prisma.config.ts` (schema path, datasource URL, seed command)
-- [ ] Write Prisma schema from plan.md (`prisma-client` generator, output `src/generated/prisma`)
-- [ ] Run first migration
-- [ ] `lib/db.ts` Prisma singleton with `PrismaPg` adapter
-- [ ] Seed script: one admin user, default expense categories, sample plans
+- [x] `prisma.config.ts` (schema path, datasource URL, seed command)
+- [x] Write Prisma schema from plan.md (`prisma-client` generator, output `src/generated/prisma`)
+- [x] Run first migration
+- [x] `lib/db.ts` Prisma singleton with `PrismaPg` adapter
+- [x] Seed script: one admin user, default expense categories, sample plans
 - [ ] Auth.js credentials login
-- [ ] Login page with react-hook-form
-- [ ] `src/proxy.ts` to protect `(dashboard)` routes (session cookie only, no DB)
-- [ ] `lib/permissions.ts` with permission keys and `can()` helper
+- [x] Login page with react-hook-form
+- [x] `src/proxy.ts` to protect `(dashboard)` routes (session cookie only, no DB)
+- [x] `lib/permissions.ts` with permission keys and `can()` helper
 - [ ] Dashboard shell: sidebar, header, theme toggle, user menu
 - [ ] Sidebar hides items without read permission
 - [ ] Mobile sidebar as sheet
-- [ ] Shared components: `PageHeader`, `DataTable`, `ConfirmDialog`, `EmptyState`
+- [x] Shared components: `PageHeader`, `DataTable`, `ConfirmDialog`, `EmptyState`, `ResponsiveDialog`, `SubmitButton`, `ListPagination`, `SearchInput`, `SelectFilter`
 
 ## Phase 2: Admin and access control
 
@@ -166,3 +166,8 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Confirmed Next.js 16.4.3 is the latest stable. Docs updated for Next 16: `proxy.ts` replaces middleware, async request APIs, `PageProps` helpers from `next typegen`, Turbopack by default, `typedRoutes`, ESLint flat config. `cacheComponents` stays off for v1.
 - 2026-10-27: Moved the plan to Prisma 7 (stable 7.10.x): `prisma-client` generator, `prisma.config.ts`, `@prisma/adapter-pg`. Check against the Prisma 7 docs when writing the schema.
 - 2026-10-27: Auth.js v5 (`next-auth@beta`) supports Next 16 (peer range includes `^16`).- 2026-10-27: Local DB runs in Docker: container `wecaregymcrm-db` (postgres:18-alpine), database `wecaregymcrm_db`, user `wecaregym`, host port **5441** (bound to 127.0.0.1; 5432–5437 are taken by other projects on this machine), volume `wecaregymcrm_pgdata`. `docker-compose.yml` has only `db` for now; the `app` service comes with the Dockerfile in Phase 8. Postgres 18 mounts the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
+- 2026-10-27: shadcn style `radix-nova` (from your init) has no `form` component. Forms use react-hook-form `Controller` + shadcn `Field*` components instead. CLAUDE.md updated.
+- 2026-10-27: Pinned `@tanstack/react-table` to v8 (v9 changed the API the shadcn data-table pattern uses). `cacheComponents` and `partialPrefetching` removed from next.config.
+- 2026-10-27: Button, input and select heights raised to 40px below `md` (tap target rule); desktop keeps the compact shadcn sizes.
+- 2026-10-27: Session JWT carries role + permissions for the proxy's optimistic check; `getCurrentUser()` reloads the user from the DB on every request so deactivation and permission changes apply immediately.
+- 2026-10-27: Seed reads `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. A generated password is already in your local `.env`.
