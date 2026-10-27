@@ -391,7 +391,7 @@ Permission audit on every action, input validation audit, indexes, pagination ch
 **Pipeline (GitHub Actions)**
 
 ```
-pull request  ->  ci.yml      lint, typecheck, prisma validate, build
+push          ->  ci.yml      lint, typecheck, prisma validate, build
 push to main  ->  deploy.yml  build image, push to GHCR, SSH deploy, health check
 ```
 
