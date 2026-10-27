@@ -110,6 +110,7 @@ docker-compose.prod.yml      # production (app + postgres)
 - Use shadcn/ui components for everything. Check if a component exists (`bunx shadcn@latest add`) before writing custom markup.
 - Base layout comes from the `dashboard-01` block. Keep the sidebar, header and content area structure from it.
 - Clean and minimal. Neutral palette, one accent color, plenty of whitespace. No decorative gradients or heavy shadows.
+- Typography: Inter for all UI text (`--font-sans`), JetBrains Mono only for codes and IDs (`font-mono`). Body text is `text-sm` regular. Headings use `font-semibold` at most, never bold or black. Page titles `text-xl md:text-2xl`. Numbers in tables and stat cards use `tabular-nums`.
 - Mobile first. Every page must work at 360px width.
   - Sidebar collapses to a sheet on mobile.
   - Tables become card lists below `md`, or scroll horizontally inside a container.
