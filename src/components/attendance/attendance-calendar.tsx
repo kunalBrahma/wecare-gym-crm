@@ -13,8 +13,8 @@ export type CalendarMark = { kind: "visit"; count: number } | { kind: "status"; 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 const STATUS_STYLE: Record<AttendanceStatus, string> = {
-  PRESENT: "bg-primary text-primary-foreground",
-  ABSENT: "bg-destructive/15 text-destructive",
+  PRESENT: "bg-success text-success-foreground",
+  ABSENT: "bg-destructive text-white",
 }
 
 function monthParam(year: number, month: number): string {
@@ -95,7 +95,7 @@ export function AttendanceCalendar({
                   ? ATTENDANCE_STATUS_LABELS[mark.status]
                   : future
                     ? ""
-                    : "No record"
+                    : "Not marked"
             return (
               <div
                 key={day}
@@ -104,7 +104,7 @@ export function AttendanceCalendar({
                 title={label}
                 className={cn(
                   "flex aspect-square items-center justify-center rounded-md text-sm tabular-nums",
-                  mark?.kind === "visit" && "bg-primary font-medium text-primary-foreground",
+                  mark?.kind === "visit" && cn("font-medium", STATUS_STYLE.PRESENT),
                   mark?.kind === "status" && cn("font-medium", STATUS_STYLE[mark.status]),
                   !mark && (future ? "text-muted-foreground/40" : "text-muted-foreground"),
                   key === todayKey && "ring-2 ring-ring ring-offset-2 ring-offset-card",
@@ -118,7 +118,7 @@ export function AttendanceCalendar({
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
           {legend === "visits" ? (
             <span className="flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-primary" /> Visited
+              <span className={cn("size-3 rounded-sm", STATUS_STYLE.PRESENT)} /> Present
             </span>
           ) : (
             (Object.keys(STATUS_STYLE) as AttendanceStatus[]).map((s) => (
@@ -127,6 +127,9 @@ export function AttendanceCalendar({
               </span>
             ))
           )}
+          <span className="flex items-center gap-1.5">
+            <span className="size-3 rounded-sm border border-dashed" /> Not marked
+          </span>
         </div>
       </CardContent>
     </Card>

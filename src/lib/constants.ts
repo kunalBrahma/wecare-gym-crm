@@ -61,9 +61,5 @@ export const ATTENDANCE_STATUS_LABELS: Record<AttendanceStatus, string> = {
   ABSENT: "Absent",
 }
 
-export const ATTENDANCE_STATUS_VARIANT: Record<AttendanceStatus, "default" | "destructive"> = {
-  PRESENT: "default",
-  ABSENT: "destructive",
-}
 
 export const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const
