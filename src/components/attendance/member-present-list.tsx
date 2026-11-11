@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { UndoIcon } from "lucide-react"
+import { CheckIcon, UndoIcon } from "lucide-react"
 
 import { unmarkMember } from "@/actions/attendance"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
@@ -42,9 +42,9 @@ export function MemberPresentList({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y overflow-hidden rounded-lg border">
         {rows.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 p-3">
+          <li key={r.id} className="flex items-center gap-3 border-l-4 border-l-success bg-success/5 p-3">
             <PersonAvatar name={r.name} photoUrl={r.photoUrl} size="md" />
             <div className="min-w-0 flex-1">
               <Link
@@ -53,8 +53,12 @@ export function MemberPresentList({
               >
                 {r.name}
               </Link>
-              <p className="truncate text-sm text-muted-foreground" data-numeric>
-                <span className="font-mono">{r.memberCode}</span> · Marked at {formatTime(r.markedAt)}
+              <p className="flex items-center gap-1.5 text-sm font-medium text-success" data-numeric>
+                <CheckIcon className="size-4 shrink-0" />
+                Present
+                <span className="truncate font-normal text-muted-foreground">
+                  · <span className="font-mono">{r.memberCode}</span> · marked at {formatTime(r.markedAt)}
+                </span>
               </p>
             </div>
             <div className="flex items-center gap-1">

@@ -36,6 +36,8 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -83,6 +85,9 @@
   /* chart-1 = income (blue), chart-2 = expenses (orange); validated for CVD on the light surface */
   /* status: budget warning (>= 80%), always paired with an icon and label */
   --warning: #fab219;
+  /* status: attendance present, always paired with an icon and label */
+  --success: oklch(0.527 0.154 150.069);
+  --success-foreground: oklch(0.985 0 0);
   --chart-1: #2a78d6;
   --chart-2: #eb6834;
   --chart-3: oklch(0.439 0 0);
@@ -120,6 +125,8 @@
   --ring: oklch(0.556 0 0);
   /* dark steps of the same hues, validated against the dark surface */
   --warning: #fab219;
+  --success: oklch(0.627 0.17 149.214);
+  --success-foreground: oklch(0.145 0 0);
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: oklch(0.439 0 0);
