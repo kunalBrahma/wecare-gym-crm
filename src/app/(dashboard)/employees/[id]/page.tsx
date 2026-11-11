@@ -10,11 +10,11 @@ import { StatTiles } from "@/components/shared/stat-tiles"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { monthFromParam, todayInput } from "@/lib/attendance"
+import { monthFromParam, todayInput, todayValue } from "@/lib/attendance"
 import { MONTH_NAMES } from "@/lib/constants"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
-import { currentIstMonth, formatDate, formatDay, formatINR, tenure } from "@/lib/format"
+import { currentIstMonth, formatDate, formatDay, formatINR, istDateOnly, tenure } from "@/lib/format"
 import { param } from "@/lib/pagination"
 import { can } from "@/lib/permissions"
 import { photoUrl } from "@/lib/uploads"
@@ -25,7 +25,8 @@ export async function generateMetadata(props: PageProps<"/employees/[id]">): Pro
   return { title: employee?.name ?? "Employee" }
 }
 
-const HISTORY_LIMIT = 31
+/** Days shown in the attendance history, newest first, including days not marked. */
+const HISTORY_DAYS = 31
 
 export default async function EmployeeProfilePage(props: PageProps<"/employees/[id]">) {
   const user = await requireAccess("employees:read")
@@ -43,11 +44,15 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
   const calendarMonth = monthFromParam(param(searchParams, "month"))
   const tab = param(searchParams, "tab")
 
+  const today = todayValue()
+  const joinedDay = istDateOnly(employee.joinedAt)
+  const windowStart = new Date(today.getTime() - (HISTORY_DAYS - 1) * 86_400_000)
+  const historyStart = joinedDay > windowStart ? joinedDay : windowStart
+
   const [attendance, payouts, monthCounts, attendanceTotal, payoutTotals, calendarDays] = await Promise.all([
     db.employeeAttendance.findMany({
-      where: { employeeId: id },
+      where: { employeeId: id, date: { gte: historyStart } },
       orderBy: { date: "desc" },
-      take: HISTORY_LIMIT,
       select: { id: true, date: true, markedAt: true, status: true },
     }),
     db.salaryPayout.findMany({
@@ -71,7 +76,19 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
 
   const count = (status: string) => monthCounts.find((c) => c.status === status)?._count ?? 0
   const presentDays = count("PRESENT")
-  const lastPresent = attendance.find((a) => a.status === "PRESENT")
+  const lastPresent = await db.employeeAttendance.findFirst({
+    where: { employeeId: id, status: "PRESENT" },
+    orderBy: { date: "desc" },
+    select: { date: true },
+  })
+  const byDay = new Map(attendance.map((a) => [a.date.getTime(), a]))
+  const historyDays = Array.from(
+    { length: Math.max(0, Math.round((today.getTime() - historyStart.getTime()) / 86_400_000) + 1) },
+    (_, i) => {
+      const date = new Date(today.getTime() - i * 86_400_000)
+      return { date, record: byDay.get(date.getTime()) ?? null }
+    },
+  )
   const thisMonthPaid = payouts.find((p) => p.year === year && p.month === month)
 
   return (
@@ -165,7 +182,7 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
                 todayKey={todayInput()}
                 legend="status"
               />
-              <EmployeeAttendanceHistory items={attendance} />
+              <EmployeeAttendanceHistory days={historyDays} />
             </TabsContent>
             <TabsContent value="payouts">
               <SalaryPayoutHistory items={payouts} />

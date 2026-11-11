@@ -1,4 +1,5 @@
 import type * as React from "react"
+import { CircleDashedIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { AttendanceStatusPill } from "@/components/attendance/status-pill"
@@ -10,32 +11,40 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>
 }
 
-export type EmployeeAttendanceItem = {
-  id: string
+export type EmployeeAttendanceDay = {
   date: Date
-  markedAt: Date
-  status: AttendanceStatus
+  record: { markedAt: Date; status: AttendanceStatus } | null
 }
 
-export function EmployeeAttendanceHistory({ items }: { items: EmployeeAttendanceItem[] }) {
-  if (items.length === 0) return <Empty>No attendance recorded yet.</Empty>
+/** Every day in the window, newest first. Days without a record show as "Not marked". */
+export function EmployeeAttendanceHistory({ days }: { days: EmployeeAttendanceDay[] }) {
+  if (days.length === 0) return <Empty>No attendance recorded yet.</Empty>
   return (
     <ol className="divide-y overflow-hidden rounded-lg border">
-      {items.map((a) => (
+      {days.map(({ date, record }) => (
         <li
-          key={a.id}
+          key={date.getTime()}
           className={cn(
             "flex items-center justify-between gap-4 border-l-4 p-4",
-            a.status === "PRESENT" ? "border-l-success bg-success/5" : "border-l-destructive bg-destructive/5",
+            !record && "border-l-transparent",
+            record?.status === "PRESENT" && "border-l-success bg-success/5",
+            record?.status === "ABSENT" && "border-l-destructive bg-destructive/5",
           )}
         >
           <div className="min-w-0">
-            <p className="font-medium">{formatDay(a.date, "EEE, dd MMM yyyy")}</p>
+            <p className="font-medium">{formatDay(date, "EEE, dd MMM yyyy")}</p>
             <p className="truncate text-sm text-muted-foreground" data-numeric>
-              Marked at {formatTime(a.markedAt)}
+              {record ? `Marked at ${formatTime(record.markedAt)}` : "No attendance recorded"}
             </p>
           </div>
-          <AttendanceStatusPill status={a.status} />
+          {record ? (
+            <AttendanceStatusPill status={record.status} />
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              <CircleDashedIcon className="size-3.5" />
+              Not marked
+            </span>
+          )}
         </li>
       ))}
     </ol>
