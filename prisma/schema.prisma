@@ -173,16 +173,14 @@ model MemberAttendance {
   id         String    @id @default(cuid())
   memberId   String
   member     Member    @relation(fields: [memberId], references: [id])
-  checkIn    DateTime  @default(now())
-  checkOut   DateTime?
   date       DateTime  @db.Date
+  markedAt   DateTime  @default(now())
   editedById String?
   editedBy   User?     @relation("MemberAttendanceEditor", fields: [editedById], references: [id])
   editedAt   DateTime?
 
+  @@unique([memberId, date])
   @@index([date])
-  @@index([memberId, date])
-  @@index([memberId, checkOut])
 }
 
 model EmployeeAttendance {
@@ -190,10 +188,8 @@ model EmployeeAttendance {
   employeeId String
   employee   Employee         @relation(fields: [employeeId], references: [id])
   date       DateTime         @db.Date
-  checkIn    DateTime?
-  checkOut   DateTime?
   status     AttendanceStatus @default(PRESENT)
-  note       String?
+  markedAt   DateTime         @default(now())
   editedById String?
   editedBy   User?            @relation("EmployeeAttendanceEditor", fields: [editedById], references: [id])
   editedAt   DateTime?

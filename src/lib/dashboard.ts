@@ -6,7 +6,7 @@ import { db } from "@/lib/db"
 import { addDays } from "@/lib/format"
 import { currentMembershipWhere } from "@/lib/members"
 
-/** Daily member check-ins for the last `days` IST days, oldest first (zero-filled). */
+/** Members marked present per day for the last `days` IST days, oldest first (zero-filled). */
 export async function attendanceTrend(days = 30): Promise<{ date: string; label: string; visits: number }[]> {
   const today = todayValue()
   const start = new Date(today.getTime() - (days - 1) * 86_400_000)
@@ -69,11 +69,10 @@ export async function memberCounts() {
 
 export async function todayAttendance() {
   const today = todayValue()
-  const [visits, inGym, staffPresent, staffTotal] = await Promise.all([
+  const [membersPresent, staffPresent, staffTotal] = await Promise.all([
     db.memberAttendance.count({ where: { date: today } }),
-    db.memberAttendance.count({ where: { date: today, checkOut: null } }),
     db.employeeAttendance.count({ where: { date: today, status: "PRESENT", employee: { deletedAt: null } } }),
     db.employee.count({ where: { deletedAt: null, status: { not: "TERMINATED" } } }),
   ])
-  return { visits, inGym, staffPresent, staffTotal }
+  return { membersPresent, staffPresent, staffTotal }
 }

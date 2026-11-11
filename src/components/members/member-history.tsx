@@ -3,7 +3,7 @@ import type * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import type { PaymentMethod } from "@/generated/prisma/enums"
 import { PAYMENT_METHOD_LABELS } from "@/lib/constants"
-import { formatDate, formatDateTime, formatINR, formatTime, lastValidDay } from "@/lib/format"
+import { formatDate, formatDateTime, formatDay, formatINR, formatTime, lastValidDay } from "@/lib/format"
 
 function HistoryList({ children }: { children: React.ReactNode }) {
   return <ol className="divide-y rounded-lg border">{children}</ol>
@@ -78,7 +78,7 @@ export function PaymentHistory({ items }: { items: PaymentItem[] }) {
   )
 }
 
-export type AttendanceItem = { id: string; checkIn: Date; checkOut: Date | null }
+export type AttendanceItem = { id: string; date: Date; markedAt: Date }
 
 export function AttendanceHistory({ items }: { items: AttendanceItem[] }) {
   if (items.length === 0) return <Empty>No visits recorded yet.</Empty>
@@ -86,9 +86,9 @@ export function AttendanceHistory({ items }: { items: AttendanceItem[] }) {
     <HistoryList>
       {items.map((a) => (
         <li key={a.id} className="flex items-center justify-between gap-4 p-4">
-          <p className="font-medium">{formatDate(a.checkIn, "EEE, dd MMM yyyy")}</p>
+          <p className="font-medium">{formatDay(a.date, "EEE, dd MMM yyyy")}</p>
           <span className="text-sm text-muted-foreground" data-numeric>
-            {formatTime(a.checkIn)} – {a.checkOut ? formatTime(a.checkOut) : "in gym"}
+            Present · {formatTime(a.markedAt)}
           </span>
         </li>
       ))}

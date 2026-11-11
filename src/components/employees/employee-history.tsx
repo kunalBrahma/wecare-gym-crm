@@ -17,10 +17,8 @@ function Empty({ children }: { children: React.ReactNode }) {
 export type EmployeeAttendanceItem = {
   id: string
   date: Date
-  checkIn: Date | null
-  checkOut: Date | null
+  markedAt: Date
   status: AttendanceStatus
-  note: string | null
 }
 
 export function EmployeeAttendanceHistory({ items }: { items: EmployeeAttendanceItem[] }) {
@@ -32,8 +30,7 @@ export function EmployeeAttendanceHistory({ items }: { items: EmployeeAttendance
           <div className="min-w-0">
             <p className="font-medium">{formatDay(a.date, "EEE, dd MMM yyyy")}</p>
             <p className="truncate text-sm text-muted-foreground" data-numeric>
-              {a.checkIn ? `${formatTime(a.checkIn)} – ${a.checkOut ? formatTime(a.checkOut) : "on shift"}` : "No check-in"}
-              {a.note && ` · ${a.note}`}
+              Marked at {formatTime(a.markedAt)}
             </p>
           </div>
           <Badge variant={ATTENDANCE_STATUS_VARIANT[a.status]}>{ATTENDANCE_STATUS_LABELS[a.status]}</Badge>

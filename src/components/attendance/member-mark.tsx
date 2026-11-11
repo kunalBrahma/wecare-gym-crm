@@ -1,43 +1,43 @@
 "use client"
 
 import { useEffect, useRef, useState, useTransition } from "react"
-import { LogInIcon, SearchIcon } from "lucide-react"
+import { CheckIcon, SearchIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import { type CheckInCandidate, memberCheckIn, searchCheckInCandidates } from "@/actions/attendance"
+import { type MarkCandidate, markMemberPresent, searchMembersToMark } from "@/actions/attendance"
 import { PersonAvatar } from "@/components/shared/person-avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 
-/** Front-desk check-in: search by name, phone or member code, then check in. */
-export function MemberCheckIn() {
+/** Front-desk attendance: search by name, phone or member code, then mark present. */
+export function MemberMark({ date, isToday }: { date: string; isToday: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState("")
-  const [results, setResults] = useState<CheckInCandidate[] | null>(null)
+  const [results, setResults] = useState<MarkCandidate[] | null>(null)
   const [searching, startSearch] = useTransition()
-  const [checkingIn, setCheckingIn] = useState<string | null>(null)
+  const [marking, setMarking] = useState<string | null>(null)
 
   useEffect(() => {
     const q = query.trim()
     if (!q) return
     const id = setTimeout(() => {
       startSearch(async () => {
-        const result = await searchCheckInCandidates({ q })
+        const result = await searchMembersToMark({ q, date })
         if (result.success) setResults(result.data)
         else toast.error(result.error)
       })
     }, 250)
     return () => clearTimeout(id)
-  }, [query])
+  }, [query, date])
 
-  async function checkIn(candidate: CheckInCandidate) {
-    setCheckingIn(candidate.id)
-    const result = await memberCheckIn({ memberId: candidate.id })
-    setCheckingIn(null)
+  async function mark(candidate: MarkCandidate) {
+    setMarking(candidate.id)
+    const result = await markMemberPresent({ memberId: candidate.id, date })
+    setMarking(null)
     if (!result.success) return void toast.error(result.error)
-    toast.success(`${result.data.name} checked in`)
+    toast.success(`${result.data.name} marked present`)
     setQuery("")
     setResults(null)
     inputRef.current?.focus()
@@ -48,8 +48,10 @@ export function MemberCheckIn() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Check in a member</CardTitle>
-        <CardDescription>Search by name, mobile number or member code.</CardDescription>
+        <CardTitle>Mark a member present</CardTitle>
+        <CardDescription>
+          Search by name, mobile number or member code.{isToday ? " The time is saved for you." : ""}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <InputGroup className="h-12 md:h-11">
@@ -63,11 +65,11 @@ export function MemberCheckIn() {
             }}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return
-              const first = shown?.find((c) => c.canCheckIn)
-              if (first && shown?.length === 1) void checkIn(first)
+              const first = shown?.find((c) => c.canMark)
+              if (first && shown?.length === 1) void mark(first)
             }}
             placeholder="e.g. Rahul, 98765 or WG-0001"
-            aria-label="Search members to check in"
+            aria-label="Search members to mark present"
             className="text-base"
             autoComplete="off"
           />
@@ -87,17 +89,17 @@ export function MemberCheckIn() {
                   <p className="truncate text-sm text-muted-foreground" data-numeric>
                     <span className="font-mono">{c.memberCode}</span> · {c.phone}
                   </p>
-                  <p className={c.canCheckIn ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
-                    {c.canCheckIn ? c.planName : c.reason}
+                  <p className={c.canMark ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
+                    {c.canMark ? c.planName : c.reason}
                   </p>
                 </div>
                 <Button
-                  onClick={() => void checkIn(c)}
-                  disabled={!c.canCheckIn || checkingIn !== null}
-                  aria-label={`Check in ${c.name}`}
+                  onClick={() => void mark(c)}
+                  disabled={!c.canMark || marking !== null}
+                  aria-label={`Mark ${c.name} present`}
                 >
-                  {checkingIn === c.id ? <Spinner /> : <LogInIcon />}
-                  <span className="hidden sm:inline">Check in</span>
+                  {marking === c.id ? <Spinner /> : <CheckIcon />}
+                  <span className="hidden sm:inline">Present</span>
                 </Button>
               </li>
             ))}

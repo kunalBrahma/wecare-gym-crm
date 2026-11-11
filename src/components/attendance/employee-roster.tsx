@@ -2,16 +2,12 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { LogInIcon, LogOutIcon, PencilIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import { employeeCheckIn, employeeCheckOut, markEmployeeAttendance } from "@/actions/attendance"
-import { CorrectEmployeeDialog } from "@/components/attendance/correct-employee-dialog"
+import { markEmployeeAttendance } from "@/actions/attendance"
 import { ListPagination } from "@/components/shared/list-pagination"
 import { PersonAvatar } from "@/components/shared/person-avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { AttendanceStatus } from "@/generated/prisma/enums"
 import { ATTENDANCE_STATUS_LABELS, ATTENDANCE_STATUS_VARIANT } from "@/lib/constants"
@@ -24,37 +20,28 @@ export type RosterRow = {
   photoUrl: string | null
   onLeaveStatus: boolean
   status: AttendanceStatus | null
-  checkIn: string | null
-  checkOut: string | null
-  checkInTime: string
-  checkOutTime: string
-  note: string | null
+  /** ISO time the mark was saved. */
+  markedAt: string | null
   editedBy: string | null
 }
 
 function RosterItem({
   row,
   date,
-  dayLabel,
-  isToday,
   canMark,
-  canEdit,
 }: {
   row: RosterRow
   date: string
-  dayLabel: string
-  isToday: boolean
   canMark: boolean
-  canEdit: boolean
 }) {
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  async function run(key: string, action: () => Promise<{ success: boolean; error?: string }>, done: string) {
-    setBusy(key)
-    const result = await action()
-    setBusy(null)
-    if (result.success) toast.success(done)
-    else toast.error(result.error ?? "Something went wrong.")
+  async function mark(status: AttendanceStatus) {
+    setBusy(true)
+    const result = await markEmployeeAttendance({ employeeId: row.employeeId, date, status })
+    setBusy(false)
+    if (result.success) toast.success(`${row.name}: ${ATTENDANCE_STATUS_LABELS[status]}`)
+    else toast.error(result.error)
   }
 
   return (
@@ -71,8 +58,7 @@ function RosterItem({
           </div>
           <p className="truncate text-sm text-muted-foreground" data-numeric>
             {row.designation}
-            {row.checkIn && ` · ${formatTime(row.checkIn)} – ${row.checkOut ? formatTime(row.checkOut) : "on shift"}`}
-            {row.note && ` · ${row.note}`}
+            {row.markedAt && ` · Marked at ${formatTime(row.markedAt)}`}
           </p>
         </div>
       </div>
@@ -83,15 +69,10 @@ function RosterItem({
             type="single"
             variant="outline"
             value={row.status ?? ""}
-            disabled={busy !== null}
+            disabled={busy}
             onValueChange={(value) => {
               if (!value || value === row.status) return
-              const status = value as AttendanceStatus
-              void run(
-                "mark",
-                () => markEmployeeAttendance({ employeeId: row.employeeId, date, status }),
-                `${row.name}: ${ATTENDANCE_STATUS_LABELS[status]}`,
-              )
+              void mark(value as AttendanceStatus)
             }}
             aria-label={`Attendance for ${row.name}`}
           >
@@ -106,46 +87,6 @@ function RosterItem({
         ) : (
           <Badge variant="outline">Not marked</Badge>
         )}
-
-        {isToday && canMark && !row.checkIn && row.status !== "ABSENT" && (
-          <Button
-            variant="outline"
-            disabled={busy !== null}
-            onClick={() => void run("in", () => employeeCheckIn({ employeeId: row.employeeId }), `${row.name} checked in`)}
-          >
-            {busy === "in" ? <Spinner /> : <LogInIcon />}
-            Check in
-          </Button>
-        )}
-        {isToday && canMark && row.checkIn && !row.checkOut && (
-          <Button
-            variant="outline"
-            disabled={busy !== null}
-            onClick={() => void run("out", () => employeeCheckOut({ employeeId: row.employeeId }), `${row.name} checked out`)}
-          >
-            {busy === "out" ? <Spinner /> : <LogOutIcon />}
-            Check out
-          </Button>
-        )}
-        {canEdit && (
-          <CorrectEmployeeDialog
-            name={row.name}
-            dayLabel={dayLabel}
-            defaults={{
-              employeeId: row.employeeId,
-              date,
-              status: row.status ?? "PRESENT",
-              checkIn: row.checkInTime,
-              checkOut: row.checkOutTime,
-              note: row.note ?? "",
-            }}
-            trigger={
-              <Button variant="ghost" size="icon" aria-label={`Edit attendance for ${row.name}`}>
-                <PencilIcon />
-              </Button>
-            }
-          />
-        )}
       </div>
     </li>
   )
@@ -154,20 +95,16 @@ function RosterItem({
 export function EmployeeRoster({
   rows,
   date,
-  dayLabel,
   isToday,
   canMark,
-  canEdit,
   total,
   page,
   pageSize,
 }: {
   rows: RosterRow[]
   date: string
-  dayLabel: string
   isToday: boolean
   canMark: boolean
-  canEdit: boolean
   total: number
   page: number
   pageSize: number
@@ -183,10 +120,7 @@ export function EmployeeRoster({
             key={row.employeeId}
             row={row}
             date={date}
-            dayLabel={dayLabel}
-            isToday={isToday}
             canMark={canMark}
-            canEdit={canEdit}
           />
         ))}
       </ul>

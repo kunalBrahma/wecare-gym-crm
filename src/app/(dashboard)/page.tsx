@@ -58,7 +58,7 @@ export default async function DashboardPage() {
       ? [{ label: "Active members", value: String(members.active), hint: `of ${members.total} · ${members.newThisMonth} joined in 30 days` }]
       : []),
     ...(today
-      ? [{ label: "Check-ins today", value: String(today.visits), hint: `${today.inGym} in the gym now` }]
+      ? [{ label: "Members present today", value: String(today.membersPresent), hint: `${today.staffPresent} of ${today.staffTotal} staff present` }]
       : []),
     ...(totals
       ? [

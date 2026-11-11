@@ -1,8 +1,7 @@
 import "server-only"
 
-import { Prisma } from "@/generated/prisma/client"
+import type { Prisma } from "@/generated/prisma/client"
 import { istDateOnly, istStartOfDay, toIST } from "@/lib/format"
-import { currentMembershipWhere } from "@/lib/members"
 
 /** "yyyy-MM-dd" (IST day) -> the `@db.Date` value stored for that day (UTC midnight). */
 export function dayValue(date: string): Date {
@@ -10,67 +9,36 @@ export function dayValue(date: string): Date {
   return new Date(Date.UTC(y, m - 1, d))
 }
 
-/** UTC instant for "HH:mm" IST on the IST day stored as `day` (a `@db.Date`). */
-export function istTimeOn(day: Date, time: string): Date {
-  const [h, min] = time.split(":").map(Number)
-  const start = istStartOfDay(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())
-  return new Date(start.getTime() + (h * 60 + min) * 60_000)
-}
-
 export function todayValue(): Date {
   return istDateOnly(new Date())
 }
 
-/** Last instant of the IST day stored as `day`. */
-function endOfIstDay(day: Date): Date {
+/** Memberships that cover any part of the IST day stored as `day` (a `@db.Date`). */
+export function membershipOnDayWhere(day: Date): Prisma.MemberMembershipWhereInput {
   const start = istStartOfDay(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate())
-  return new Date(start.getTime() + 24 * 60 * 60_000 - 1000)
+  const end = istStartOfDay(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1)
+  return { startDate: { lt: end }, endDate: { gt: start } }
 }
 
-/**
- * Check-ins left open on an earlier day (someone forgot to check out) are
- * closed at the end of that day so they never block a new check-in.
- * Returns the ids that were closed so the caller can log them.
- */
-export async function closeStaleMemberCheckIns(
-  tx: Prisma.TransactionClient,
-  memberId?: string,
-): Promise<string[]> {
-  const stale = await tx.memberAttendance.findMany({
-    where: { checkOut: null, date: { lt: todayValue() }, ...(memberId && { memberId }) },
-    select: { id: true, date: true },
-  })
-  for (const row of stale) {
-    await tx.memberAttendance.update({ where: { id: row.id }, data: { checkOut: endOfIstDay(row.date) } })
-  }
-  return stale.map((row) => row.id)
-}
+export type MarkEligibility = { ok: true } | { ok: false; reason: string }
 
-export type CheckInEligibility = { ok: true } | { ok: false; reason: string }
-
-/** Whether a member may check in right now. */
-export async function memberCheckInEligibility(
+/** Whether a member may be marked present on `day`. */
+export async function memberMarkEligibility(
   tx: Prisma.TransactionClient,
   memberId: string,
-): Promise<CheckInEligibility> {
+  day: Date,
+): Promise<MarkEligibility> {
   const member = await tx.member.findFirst({
     where: { id: memberId, deletedAt: null },
     select: {
       status: true,
-      memberships: { where: currentMembershipWhere(), take: 1, select: { id: true } },
-      attendance: { where: { checkOut: null }, take: 1, select: { id: true } },
+      memberships: { where: membershipOnDayWhere(day), take: 1, select: { id: true } },
     },
   })
   if (!member) return { ok: false, reason: "Member not found." }
   if (member.status === "FROZEN") return { ok: false, reason: "Membership is frozen." }
-  if (member.memberships.length === 0) return { ok: false, reason: "No active membership. Renew to check in." }
-  if (member.attendance.length > 0) return { ok: false, reason: "Already checked in." }
+  if (member.memberships.length === 0) return { ok: false, reason: "No active membership on this day." }
   return { ok: true }
-}
-
-/** True when Postgres aborted a serializable transaction because of a concurrent write. */
-export function isSerializationFailure(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034"
 }
 
 /** "yyyy-MM-dd" for today in IST. */

@@ -74,14 +74,13 @@ async function seedEmployees() {
       const day = addDays(today, -back)
       if (toIST(day).getDay() === 0) continue // closed on Sundays
       const present = rand() > 0.08
-      const checkIn = new Date(day.getTime() + (6 * 60 + between(0, 40)) * 60_000)
+      const markedAt = new Date(day.getTime() + (6 * 60 + between(0, 40)) * 60_000)
       await db.employeeAttendance.create({
         data: {
           employeeId: employee.id,
           date: istDateOnly(day),
           status: present ? "PRESENT" : "ABSENT",
-          checkIn: present ? checkIn : null,
-          checkOut: present && back > 0 ? new Date(checkIn.getTime() + between(480, 540) * 60_000) : null,
+          markedAt,
         },
       })
     }
@@ -152,17 +151,14 @@ async function seedMembers() {
       },
     })
 
-    // Visits while the membership covered the day, within the last 30 days.
+    // Present marks while the membership covered the day, within the last 30 days.
     for (let back = 29; back >= 0; back--) {
       const day = addDays(today, -back)
       if (day < start || day >= end || rand() < 0.45 || toIST(day).getDay() === 0) continue
       const morning = rand() < 0.6
-      const checkIn = new Date(day.getTime() + ((morning ? 6 : 17) * 60 + between(0, 150)) * 60_000)
-      if (checkIn > now) continue
-      const checkOut = new Date(checkIn.getTime() + between(45, 100) * 60_000)
-      await db.memberAttendance.create({
-        data: { memberId: member.id, date: istDateOnly(day), checkIn, checkOut: checkOut > now ? null : checkOut },
-      })
+      const markedAt = new Date(day.getTime() + ((morning ? 6 : 17) * 60 + between(0, 150)) * 60_000)
+      if (markedAt > now) continue
+      await db.memberAttendance.create({ data: { memberId: member.id, date: istDateOnly(day), markedAt } })
     }
   }
   console.info(`members: ${COUNT} with memberships, payments and visits`)

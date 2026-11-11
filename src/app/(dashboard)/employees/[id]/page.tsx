@@ -48,7 +48,7 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
       where: { employeeId: id },
       orderBy: { date: "desc" },
       take: HISTORY_LIMIT,
-      select: { id: true, date: true, checkIn: true, checkOut: true, status: true, note: true },
+      select: { id: true, date: true, markedAt: true, status: true },
     }),
     db.salaryPayout.findMany({
       where: { employeeId: id },
@@ -71,7 +71,7 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
 
   const count = (status: string) => monthCounts.find((c) => c.status === status)?._count ?? 0
   const presentDays = count("PRESENT")
-  const lastCheckIn = attendance.find((a) => a.checkIn)
+  const lastPresent = attendance.find((a) => a.status === "PRESENT")
   const thisMonthPaid = payouts.find((p) => p.year === year && p.month === month)
 
   return (
@@ -117,7 +117,7 @@ export default async function EmployeeProfilePage(props: PageProps<"/employees/[
             items={[
               { label: `Present, ${MONTH_NAMES[month - 1]}`, value: `${presentDays} days` },
               { label: `Absent, ${MONTH_NAMES[month - 1]}`, value: `${count("ABSENT")} days` },
-              { label: "Last check-in", value: lastCheckIn ? formatDay(lastCheckIn.date, "dd MMM") : "Never" },
+              { label: "Last present", value: lastPresent ? formatDay(lastPresent.date, "dd MMM") : "Never" },
               { label: `Paid in ${year}`, value: formatINR(payoutTotals._sum.amount ?? 0) },
             ]}
           />

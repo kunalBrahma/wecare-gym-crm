@@ -82,15 +82,14 @@ Legend: `[ ]` todo, `[x]` done
 
 ## Phase 5: Attendance
 
-- [x] Member check-in (search by name, phone or code)
-- [x] Member check-out
-- [x] Block check-in when membership is not active
-- [x] Block duplicate open check-in
-- [ ] Employee check-in / check-out
-- [ ] Employee status marking (present or absent; half day and leave removed at the user's request)
+- [x] Mark member present (search by name, phone or code); time of marking saved automatically
+- [x] Block marking when no membership covers the day
+- [x] One mark per member per day (unique index)
+- [ ] Employee Present/Absent marking (check-in/check-out removed 2026-11-11 at the user's request); verify in the browser
+- [ ] Remove a member's present mark; verify in the browser
 - [x] Daily attendance view with date picker
 - [ ] Monthly calendar view per person
-- [ ] Manual correction with edit log
+- [ ] Past-day marking with edit log (needs `attendance:update`); verify in the browser
 - [x] Attendance tabs: members and employees
 - [x] Today's attendance summary cards
 
@@ -188,3 +187,4 @@ Add blockers and decisions here as they come up.
 - 2026-10-27: Dashboard sections show only with the matching permission (members, attendance, finance; recent activity is admin-only). Small buttons, tabs and inline row links are 40px+ on phones and keep compact sizes from `md`.
 - 2026-10-27: Settings page built (it was in the plan's routes but missing from this checklist): gym profile (name shown in the sidebar, phone, email, address; editable with `settings:update`) and shortcuts. New `/account` page for every signed-in user (their access, change own password with the current one), linked from the user menu. `createAction` accepts `permission: "SIGNED_IN"` for actions on the caller's own account only.
 - 2026-10-27: Docker verified locally: image builds in ~3.5 min (556 MB), starts healthy, applies migrations on start, runs as uid 1001, app ~96 MB RAM (limit 512 MB), photo upload works into the `uploads` volume. Build stages run on node:24-slim with the bun binary copied from oven/bun (next and prisma CLIs need Node). Backups: `backup` sidecar in the prod compose (nightly pg_dump + uploads tarball, 14-day retention). Deploy job is gated by repo variable `DEPLOY_ENABLED`. Preflight FAIL to fix by the user: repo default workflow permissions are read-only (command in README).
+- 2026-11-11: Attendance simplified to Present/Absent at the user's request. Check-in/check-out, "In the gym now", time corrections and the employee note were removed; each row now stores `markedAt` (set by the server). Migration `20261111120000_attendance_mark_only` kept the earliest visit per member per day (no duplicates in dev data; 257 member and 105 staff rows kept). Old staff rows without a check-in time got `markedAt` = midnight UTC of the day (shows as 05:30 AM). Pages render (curl as admin). Mark/unmark clicks are not browser-tested yet: the Chrome extension was not connected.

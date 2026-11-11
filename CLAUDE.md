@@ -160,10 +160,10 @@ Permissions are `module:action` keys, for example `members:create`, `finance:rea
 ## Attendance rules
 
 - Two kinds: employee attendance and member attendance. Separate tables, shared UI patterns.
-- Member attendance: check-in and check-out, only allowed while membership is active.
-- Employee attendance: check-in, check-out, status (`PRESENT` or `ABSENT` only), optional note.
-- One open check-in per person at a time. Block duplicate check-ins.
-- Admin can correct entries with permission `attendance:update`. Log who edited.
+- One mark per person per day: `PRESENT` or `ABSENT`. No check-in or check-out times. Staff never enter a time; the server saves the date and the time of marking (`markedAt`).
+- Members: search, then mark present. Only allowed while a membership covers that day. No mark means absent; removing a mark (`attendance:delete`) makes the member absent again. A unique `(memberId, date)` blocks duplicates.
+- Employees: Present/Absent toggle on the roster. Marking again changes the status and updates `markedAt`.
+- Today needs `attendance:create`. Marking a past day also needs `attendance:update` and records who edited.
 
 ## Finance rules
 

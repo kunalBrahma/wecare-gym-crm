@@ -1,46 +1,46 @@
 "use server"
 
+import { Prisma } from "@/generated/prisma/client"
 import { ActionError, createAction } from "@/lib/action"
-import {
-  closeStaleMemberCheckIns,
-  dayValue,
-  isSerializationFailure,
-  istTimeOn,
-  memberCheckInEligibility,
-  todayInput,
-  todayValue,
-} from "@/lib/attendance"
+import { dayValue, memberMarkEligibility, membershipOnDayWhere, todayInput } from "@/lib/attendance"
+import type { CurrentUser } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { formatTime } from "@/lib/format"
-import { currentMembershipWhere } from "@/lib/members"
 import { can } from "@/lib/permissions"
 import { photoUrl } from "@/lib/uploads"
-import {
-  attendanceIdSchema,
-  checkInSearchSchema,
-  correctEmployeeAttendanceSchema,
-  correctMemberAttendanceSchema,
-  employeeIdSchema,
-  markEmployeeSchema,
-  memberIdSchema,
-} from "@/schemas/attendance"
+import { markEmployeeSchema, markMemberSchema, memberSearchSchema } from "@/schemas/attendance"
 
-export type CheckInCandidate = {
+/**
+ * Today needs attendance:create (checked by the action); a past day needs
+ * attendance:update too. Returns whether this is a correction of a past day.
+ */
+function checkMarkDate(date: string, user: CurrentUser): boolean {
+  const today = todayInput()
+  if (date > today) throw new ActionError("You cannot mark attendance for a future date.")
+  const isCorrection = date < today
+  if (isCorrection && !can(user, "attendance:update")) {
+    throw new ActionError("You need permission to edit past attendance.")
+  }
+  return isCorrection
+}
+
+export type MarkCandidate = {
   id: string
   name: string
   memberCode: string
   phone: string
   photoUrl: string | null
   planName: string | null
-  canCheckIn: boolean
+  canMark: boolean
   reason: string | null
 }
 
-/** Members matching name, phone or code, with whether each can check in now. */
-export const searchCheckInCandidates = createAction({
+/** Members matching name, phone or code, with whether each can be marked present on `date`. */
+export const searchMembersToMark = createAction({
   permission: "attendance:create",
-  schema: checkInSearchSchema,
-  async handler({ q }): Promise<CheckInCandidate[]> {
+  schema: memberSearchSchema,
+  async handler({ q, date }): Promise<MarkCandidate[]> {
+    const day = dayValue(date)
     const digits = q.replace(/\D/g, "")
     const members = await db.member.findMany({
       where: {
@@ -61,19 +61,19 @@ export const searchCheckInCandidates = createAction({
         photo: true,
         status: true,
         memberships: {
-          where: currentMembershipWhere(),
+          where: membershipOnDayWhere(day),
           take: 1,
           select: { plan: { select: { name: true } } },
         },
-        attendance: { where: { checkOut: null, date: todayValue() }, take: 1, select: { checkIn: true } },
+        attendance: { where: { date: day }, take: 1, select: { markedAt: true } },
       },
     })
 
     return members.map((m) => {
-      const open = m.attendance[0]
+      const marked = m.attendance[0]
       const plan = m.memberships[0]?.plan.name ?? null
-      const reason = open
-        ? `Checked in at ${formatTime(open.checkIn)}`
+      const reason = marked
+        ? `Marked present at ${formatTime(marked.markedAt)}`
         : m.status === "FROZEN"
           ? "Membership is frozen"
           : !plan
@@ -86,181 +86,95 @@ export const searchCheckInCandidates = createAction({
         phone: m.phone,
         photoUrl: photoUrl("members", m.photo),
         planName: plan,
-        canCheckIn: reason === null,
+        canMark: reason === null,
         reason,
       }
     })
   },
 })
 
-export const memberCheckIn = createAction({
+export const markMemberPresent = createAction({
   permission: "attendance:create",
-  schema: memberIdSchema,
-  async handler({ memberId }) {
+  schema: markMemberSchema,
+  async handler({ memberId, date }, { user }) {
+    const isCorrection = checkMarkDate(date, user)
+    const day = dayValue(date)
+    const eligibility = await memberMarkEligibility(db, memberId, day)
+    if (!eligibility.ok) throw new ActionError(eligibility.reason)
     try {
-      // Serializable: two desks checking in the same member at once cannot both succeed.
-      return await db.$transaction(
-        async (tx) => {
-          const closed = await closeStaleMemberCheckIns(tx, memberId)
-          const eligibility = await memberCheckInEligibility(tx, memberId)
-          if (!eligibility.ok) throw new ActionError(eligibility.reason)
-          const row = await tx.memberAttendance.create({
-            data: { memberId, checkIn: new Date(), date: todayValue() },
-            select: { id: true, member: { select: { name: true } } },
-          })
-          return { id: row.id, name: row.member.name, autoClosed: closed.length }
+      const row = await db.memberAttendance.create({
+        data: {
+          memberId,
+          date: day,
+          markedAt: new Date(),
+          ...(isCorrection && { editedById: user.id, editedAt: new Date() }),
         },
-        { isolationLevel: "Serializable" },
-      )
+        select: { id: true, member: { select: { name: true } } },
+      })
+      return { id: row.id, name: row.member.name }
     } catch (error) {
-      if (isSerializationFailure(error)) throw new ActionError("Already checked in.")
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ActionError("Already marked present.")
+      }
       throw error
     }
   },
   log: (input, data) => ({
-    action: "attendance.check_in",
+    action: "attendance.mark",
     entity: "member",
     entityId: input.memberId,
-    meta: { attendanceId: data.id, autoClosedStale: data.autoClosed },
+    meta: { attendanceId: data.id, date: input.date, status: "PRESENT" },
   }),
   revalidate: (input) => ["/attendance", `/members/${input.memberId}`],
 })
 
-export const memberCheckOut = createAction({
-  permission: "attendance:create",
-  schema: attendanceIdSchema,
-  async handler({ id }) {
-    const row = await db.memberAttendance.findUnique({ where: { id }, select: { checkOut: true, memberId: true } })
-    if (!row) throw new ActionError("Check-in not found.")
-    if (row.checkOut) throw new ActionError("Already checked out.")
-    await db.memberAttendance.update({ where: { id }, data: { checkOut: new Date() } })
-    return { memberId: row.memberId }
-  },
-  log: (input, data) => ({
-    action: "attendance.check_out",
-    entity: "member",
-    entityId: data.memberId,
-    meta: { attendanceId: input.id },
-  }),
-  revalidate: (_input, data) => ["/attendance", `/members/${data.memberId}`],
-})
-
-export const correctMemberAttendance = createAction({
-  permission: "attendance:update",
-  schema: correctMemberAttendanceSchema,
-  async handler({ id, checkIn, checkOut }, { user }) {
-    const row = await db.memberAttendance.findUnique({ where: { id } })
-    if (!row) throw new ActionError("Check-in not found.")
-    const newCheckIn = istTimeOn(row.date, checkIn)
-    const newCheckOut = checkOut ? istTimeOn(row.date, checkOut) : null
-    const now = new Date()
-    if (newCheckIn > now || (newCheckOut && newCheckOut > now)) throw new ActionError("Times cannot be in the future.")
-    if (!newCheckOut && row.date < todayValue()) throw new ActionError("Add a check-out time for a past day.")
-
-    await db.memberAttendance.update({
-      where: { id },
-      data: { checkIn: newCheckIn, checkOut: newCheckOut, editedById: user.id, editedAt: now },
-    })
-    return {
-      memberId: row.memberId,
-      before: { checkIn: row.checkIn.toISOString(), checkOut: row.checkOut?.toISOString() ?? null },
-      after: { checkIn: newCheckIn.toISOString(), checkOut: newCheckOut?.toISOString() ?? null },
-    }
-  },
-  log: (input, data) => ({
-    action: "attendance.correct",
-    entity: "member",
-    entityId: data.memberId,
-    meta: { attendanceId: input.id, before: data.before, after: data.after },
-  }),
-  revalidate: (_input, data) => ["/attendance", `/members/${data.memberId}`],
-})
-
-export const deleteMemberAttendance = createAction({
+/** Removes a member's present mark for the day, so they count as absent. */
+export const unmarkMember = createAction({
   permission: "attendance:delete",
-  schema: attendanceIdSchema,
-  async handler({ id }) {
-    const row = await db.memberAttendance.findUnique({ where: { id }, select: { memberId: true, checkIn: true } })
-    if (!row) throw new ActionError("Check-in not found.")
-    await db.memberAttendance.delete({ where: { id } })
-    return { memberId: row.memberId, checkIn: row.checkIn.toISOString() }
+  schema: markMemberSchema,
+  async handler({ memberId, date }) {
+    const day = dayValue(date)
+    const row = await db.memberAttendance.findUnique({
+      where: { memberId_date: { memberId, date: day } },
+      select: { id: true, markedAt: true },
+    })
+    if (!row) throw new ActionError("This member is not marked present.")
+    await db.memberAttendance.delete({ where: { id: row.id } })
+    return { markedAt: row.markedAt.toISOString() }
   },
   log: (input, data) => ({
-    action: "attendance.delete",
+    action: "attendance.unmark",
     entity: "member",
-    entityId: data.memberId,
-    meta: { attendanceId: input.id, checkIn: data.checkIn },
+    entityId: input.memberId,
+    meta: { date: input.date, markedAt: data.markedAt },
   }),
-  revalidate: (_input, data) => ["/attendance", `/members/${data.memberId}`],
+  revalidate: (input) => ["/attendance", `/members/${input.memberId}`],
 })
 
-async function activeEmployee(employeeId: string) {
-  const employee = await db.employee.findFirst({
-    where: { id: employeeId, deletedAt: null },
-    select: { name: true, status: true },
-  })
-  if (!employee) throw new ActionError("Employee not found.")
-  if (employee.status === "TERMINATED") throw new ActionError(`${employee.name} is marked terminated.`)
-  return employee
-}
-
-export const employeeCheckIn = createAction({
-  permission: "attendance:create",
-  schema: employeeIdSchema,
-  async handler({ employeeId }) {
-    const employee = await activeEmployee(employeeId)
-    const date = todayValue()
-    const existing = await db.employeeAttendance.findUnique({ where: { employeeId_date: { employeeId, date } } })
-    if (existing?.checkIn) throw new ActionError(`${employee.name} already checked in at ${formatTime(existing.checkIn)}.`)
-    await db.employeeAttendance.upsert({
-      where: { employeeId_date: { employeeId, date } },
-      create: { employeeId, date, checkIn: new Date(), status: "PRESENT" },
-      update: { checkIn: new Date(), status: "PRESENT" },
-    })
-    return { name: employee.name }
-  },
-  log: (input) => ({ action: "attendance.check_in", entity: "employee", entityId: input.employeeId }),
-  revalidate: (input) => ["/attendance", `/employees/${input.employeeId}`],
-})
-
-export const employeeCheckOut = createAction({
-  permission: "attendance:create",
-  schema: employeeIdSchema,
-  async handler({ employeeId }) {
-    const date = todayValue()
-    const row = await db.employeeAttendance.findUnique({ where: { employeeId_date: { employeeId, date } } })
-    if (!row?.checkIn) throw new ActionError("Not checked in today.")
-    if (row.checkOut) throw new ActionError("Already checked out.")
-    await db.employeeAttendance.update({ where: { id: row.id }, data: { checkOut: new Date() } })
-  },
-  log: (input) => ({ action: "attendance.check_out", entity: "employee", entityId: input.employeeId }),
-  revalidate: (input) => ["/attendance", `/employees/${input.employeeId}`],
-})
-
-/** Sets the day's status. Today needs attendance:create; changing a past day needs attendance:update. */
+/** Sets an employee's Present/Absent for the day and saves the time of marking. */
 export const markEmployeeAttendance = createAction({
   permission: "attendance:create",
   schema: markEmployeeSchema,
   async handler({ employeeId, date, status }, { user }) {
-    const today = todayInput()
-    if (date > today) throw new ActionError("You cannot mark attendance for a future date.")
-    const isCorrection = date < today
-    if (isCorrection && !can(user, "attendance:update")) {
-      throw new ActionError("You need permission to edit past attendance.")
-    }
-    await activeEmployee(employeeId)
+    const isCorrection = checkMarkDate(date, user)
+    const employee = await db.employee.findFirst({
+      where: { id: employeeId, deletedAt: null },
+      select: { name: true, status: true },
+    })
+    if (!employee) throw new ActionError("Employee not found.")
+    if (employee.status === "TERMINATED") throw new ActionError(`${employee.name} is marked terminated.`)
 
     const day = dayValue(date)
-    const clearTimes = status === "ABSENT"
-    const before = await db.employeeAttendance.findUnique({ where: { employeeId_date: { employeeId, date: day } } })
+    const now = new Date()
+    const before = await db.employeeAttendance.findUnique({
+      where: { employeeId_date: { employeeId, date: day } },
+      select: { status: true },
+    })
+    const data = { status, markedAt: now, ...(isCorrection && { editedById: user.id, editedAt: now }) }
     await db.employeeAttendance.upsert({
       where: { employeeId_date: { employeeId, date: day } },
-      create: { employeeId, date: day, status, ...(isCorrection && { editedById: user.id, editedAt: new Date() }) },
-      update: {
-        status,
-        ...(clearTimes && { checkIn: null, checkOut: null }),
-        ...(isCorrection && { editedById: user.id, editedAt: new Date() }),
-      },
+      create: { employeeId, date: day, ...data },
+      update: data,
     })
     return { before: before?.status ?? null }
   },
@@ -269,58 +183,6 @@ export const markEmployeeAttendance = createAction({
     entity: "employee",
     entityId: input.employeeId,
     meta: { date: input.date, before: data.before, after: input.status },
-  }),
-  revalidate: (input) => ["/attendance", `/employees/${input.employeeId}`],
-})
-
-export const correctEmployeeAttendance = createAction({
-  permission: "attendance:update",
-  schema: correctEmployeeAttendanceSchema,
-  async handler({ employeeId, date, status, checkIn, checkOut, note }, { user }) {
-    if (date > todayInput()) throw new ActionError("You cannot edit a future date.")
-    await activeEmployee(employeeId)
-    const day = dayValue(date)
-    const newCheckIn = checkIn ? istTimeOn(day, checkIn) : null
-    const newCheckOut = checkOut ? istTimeOn(day, checkOut) : null
-    const now = new Date()
-    if ((newCheckIn && newCheckIn > now) || (newCheckOut && newCheckOut > now)) {
-      throw new ActionError("Times cannot be in the future.")
-    }
-
-    const before = await db.employeeAttendance.findUnique({ where: { employeeId_date: { employeeId, date: day } } })
-    const data = {
-      status,
-      checkIn: newCheckIn,
-      checkOut: newCheckOut,
-      note: note ?? null,
-      editedById: user.id,
-      editedAt: now,
-    }
-    await db.employeeAttendance.upsert({
-      where: { employeeId_date: { employeeId, date: day } },
-      create: { employeeId, date: day, ...data },
-      update: data,
-    })
-    return {
-      before: before && {
-        status: before.status,
-        checkIn: before.checkIn?.toISOString() ?? null,
-        checkOut: before.checkOut?.toISOString() ?? null,
-        note: before.note,
-      },
-      after: {
-        status,
-        checkIn: newCheckIn?.toISOString() ?? null,
-        checkOut: newCheckOut?.toISOString() ?? null,
-        note: note ?? null,
-      },
-    }
-  },
-  log: (input, data) => ({
-    action: "attendance.correct",
-    entity: "employee",
-    entityId: input.employeeId,
-    meta: { date: input.date, before: data.before, after: data.after },
   }),
   revalidate: (input) => ["/attendance", `/employees/${input.employeeId}`],
 })

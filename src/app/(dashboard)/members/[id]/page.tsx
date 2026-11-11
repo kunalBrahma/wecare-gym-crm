@@ -12,10 +12,10 @@ import { MembershipStatusCard } from "@/components/members/profile/membership-st
 import { ProfileCard } from "@/components/members/profile/profile-card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { monthFromParam, todayInput } from "@/lib/attendance"
+import { monthFromParam, todayInput, todayValue } from "@/lib/attendance"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
-import { addDays, formatDate, formatINR, tenure, toDateInput } from "@/lib/format"
+import { addDays, formatDay, formatINR, tenure, toDateInput } from "@/lib/format"
 import { syncMemberStatuses } from "@/lib/members"
 import { param } from "@/lib/pagination"
 import { can } from "@/lib/permissions"
@@ -64,15 +64,15 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
     }),
     db.memberAttendance.findMany({
       where: { memberId: id },
-      orderBy: { checkIn: "desc" },
+      orderBy: { date: "desc" },
       take: HISTORY_LIMIT,
-      select: { id: true, checkIn: true, checkOut: true },
+      select: { id: true, date: true, markedAt: true },
     }),
     Promise.all([
       db.payment.aggregate({ where: { memberId: id }, _sum: { amount: true }, _count: true }),
       db.memberMembership.count({ where: { memberId: id } }),
       db.memberAttendance.count({ where: { memberId: id } }),
-      db.memberAttendance.count({ where: { memberId: id, checkIn: { gte: addDays(now, -30) } } }),
+      db.memberAttendance.count({ where: { memberId: id, date: { gt: addDays(todayValue(), -30) } } }),
     ]),
     canAssign
       ? db.membershipPlan.findMany({
@@ -149,7 +149,7 @@ export default async function MemberProfilePage(props: PageProps<"/members/[id]"
             items={[
               { label: "Total paid", value: formatINR(paymentTotals._sum.amount ?? 0) },
               { label: "Visits, 30 days", value: String(visitsLast30) },
-              { label: "Last visit", value: visits[0] ? formatDate(visits[0].checkIn, "dd MMM") : "Never" },
+              { label: "Last visit", value: visits[0] ? formatDay(visits[0].date, "dd MMM") : "Never" },
               { label: "Member for", value: tenure(member.joinedAt, now) === "today" ? "Joined today" : tenure(member.joinedAt, now) },
             ]}
           />
