@@ -59,9 +59,31 @@ Pushes to `main` run **CI** (lint, typecheck, `prisma validate`, build). When CI
    mkdir -p /srv/wecaregymcrm && cd /srv/wecaregymcrm
    # copy docker-compose.prod.yml here, then create .env with real values:
    #   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, AUTH_SECRET,
-   #   AUTH_URL=https://your-domain, APP_PORT, BACKUP_DIR, BACKUP_KEEP_DAYS
+   #   AUTH_URL=https://progyms.co.in, APP_PORT, BACKUP_DIR, BACKUP_KEEP_DAYS
    ```
-   Put a reverse proxy (Caddy or nginx) in front of `127.0.0.1:$APP_PORT` for HTTPS. The first start creates the tables; then run the seed once to create the admin (or create it from a local machine against the server database).
+   Point DNS for `progyms.co.in` (an `A` record, plus `www` if you want it) at the server, then put a reverse proxy in front of `127.0.0.1:$APP_PORT` for HTTPS. The proxy must pass the original `Host` header, or server actions are rejected as cross-origin. Caddy (gets the certificate itself):
+   ```
+   progyms.co.in {
+       reverse_proxy 127.0.0.1:3010
+   }
+   www.progyms.co.in {
+       redir https://progyms.co.in{uri} permanent
+   }
+   ```
+   nginx (certificate from `certbot --nginx -d progyms.co.in -d www.progyms.co.in`):
+   ```nginx
+   server {
+       server_name progyms.co.in;
+       client_max_body_size 5m;            # photo uploads
+       location / {
+           proxy_pass http://127.0.0.1:3010;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       }
+   }
+   ```
+   Use your `APP_PORT` in place of `3010`. The first start creates the tables; then run the seed once to create the admin (or create it from a local machine against the server database).
 3. **Add GitHub secrets** (Settings → Secrets and variables → Actions), in a `production` environment:
    `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key for that user), `DEPLOY_PORT` (optional, default 22), `DEPLOY_PATH` (e.g. `/srv/wecaregymcrm`), `GHCR_PULL_TOKEN` (a token with `read:packages`, so the server can pull the image).
 4. **Turn deploys on:** add the repository variable `DEPLOY_ENABLED=true`. Until then the workflow builds and pushes the image but skips the SSH step.
