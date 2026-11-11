@@ -59,13 +59,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Deploy and health check over SSH
         uses: appleboy/ssh-action@v1
         env:
           IMAGE_TAG: ${{ needs.image.outputs.sha }}
           GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          # Short-lived job token; valid only while this job runs, enough to pull the image.
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
@@ -76,9 +80,13 @@ jobs:
           script: |
             set -eu
             cd "${{ secrets.DEPLOY_PATH }}"
+            # Own Docker config so this login never touches other projects' registry logins on the shared host.
+            export DOCKER_CONFIG="$PWD/.docker"
+            mkdir -p "$DOCKER_CONFIG"
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export IMAGE_TAG
             docker compose -f docker-compose.prod.yml pull app
+            docker logout ghcr.io >/dev/null
             docker compose -f docker-compose.prod.yml up -d
             # Remember the deployed tag for rollbacks (see README).
             echo "$IMAGE_TAG" >> .deployed-tags

@@ -56,7 +56,7 @@ Pushes to `main` run **CI** (lint, typecheck, `prisma validate`, build). When CI
    ```
 2. **Prepare the server** (Docker + Compose installed):
    ```bash
-   mkdir -p /srv/wecaregymcrm && cd /srv/wecaregymcrm
+   mkdir -p /var/www/wecaregymcrm && cd /var/www/wecaregymcrm
    # copy docker-compose.prod.yml here, then create .env with real values:
    #   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, AUTH_SECRET,
    #   AUTH_URL=https://progyms.co.in, APP_PORT, BACKUP_DIR, BACKUP_KEEP_DAYS
@@ -85,7 +85,7 @@ Pushes to `main` run **CI** (lint, typecheck, `prisma validate`, build). When CI
    ```
    Use your `APP_PORT` in place of `3010`. The first start creates the tables; then run the seed once to create the admin (or create it from a local machine against the server database).
 3. **Add GitHub secrets** (Settings → Secrets and variables → Actions), in a `production` environment:
-   `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key for that user), `DEPLOY_PORT` (optional, default 22), `DEPLOY_PATH` (e.g. `/srv/wecaregymcrm`), `GHCR_PULL_TOKEN` (a token with `read:packages`, so the server can pull the image).
+   `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key for that user), `DEPLOY_PORT` (optional, default 22), `DEPLOY_PATH` (`/var/www/wecaregymcrm`). The deploy job pulls the image with its own short-lived `GITHUB_TOKEN`, so no registry token is stored.
 4. **Turn deploys on:** add the repository variable `DEPLOY_ENABLED=true`. Until then the workflow builds and pushes the image but skips the SSH step.
 5. **Protect `main`** if you want CI to gate merges (Settings → Branches → require the `CI / check` status).
 
@@ -94,7 +94,7 @@ Pushes to `main` run **CI** (lint, typecheck, `prisma validate`, build). When CI
 Every image is tagged with its commit SHA, and the deploy job appends each deployed SHA to `.deployed-tags` on the server. To roll back:
 
 ```bash
-cd /srv/wecaregymcrm
+cd /var/www/wecaregymcrm
 tail -n 5 .deployed-tags                     # pick the previous good SHA
 IMAGE_TAG=<sha> docker compose -f docker-compose.prod.yml up -d
 curl -fsS http://127.0.0.1:$APP_PORT/api/health
