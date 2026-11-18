@@ -153,17 +153,17 @@ Permissions are `module:action` keys, for example `members:create`, `finance:rea
 - Modules: `members`, `employees`, `attendance`, `memberships`, `finance`, `reports`, `settings`.
 - Actions: `read`, `create`, `update`, `delete`.
 - A sub admin stores a list of permission keys. The admin edits them from a checkbox matrix in `/admin`.
-- Enforce permissions in three places: `proxy.ts` (route level, optimistic, reading the session only), server actions (mutation level), and UI (hide buttons and nav items). The server check is the one that counts. The UI check is only for UX.
+- Enforce permissions in three places: route level (`proxy.ts` checks sign-in and admin-only routes from the JWT; each module's `layout.tsx` calls `requireAccess()` against fresh DB permissions, since JWT permissions go stale), server actions (mutation level), and UI (hide buttons and nav items). The server check is the one that counts. The UI check is only for UX.
 - Use `can(user, "members:delete")` from `lib/permissions.ts` everywhere. Do not compare role strings inline.
 - Nobody can edit their own permissions. The last active admin cannot be deleted or deactivated.
 
 ## Attendance rules
 
 - Two kinds: employee attendance and member attendance. Separate tables, shared UI patterns.
-- Member attendance: check-in and check-out, only allowed while membership is active.
-- Employee attendance: check-in, check-out, status (`PRESENT`, `ABSENT`, `HALF_DAY`, `LEAVE`), optional note.
-- One open check-in per person at a time. Block duplicate check-ins.
-- Admin can correct entries with permission `attendance:update`. Log who edited.
+- One mark per person per day: `PRESENT` or `ABSENT`. No check-in or check-out times. Staff never enter a time; the server saves the date and the time of marking (`markedAt`).
+- Members: search, then mark present. Only allowed while a membership covers that day. No mark means absent; removing a mark (`attendance:delete`) makes the member absent again. A unique `(memberId, date)` blocks duplicates.
+- Employees: Present/Absent toggle on the roster. Marking again changes the status and updates `markedAt`.
+- Today needs `attendance:create`. Marking a past day also needs `attendance:update` and records who edited.
 
 ## Finance rules
 
@@ -227,7 +227,7 @@ Rules:
 
 - Do not create `middleware.ts`, and do not read `params`, `searchParams`, `cookies()` or `headers()` synchronously.
 - Do not query the database inside `proxy.ts`.
-- Do not add UI libraries besides shadcn/ui and its dependencies.
+- Do not add UI libraries besides shadcn/ui and its dependencies. Exception approved by the user: `react-icons` for brand icons lucide does not have (e.g. `FaWhatsapp`). Use lucide for everything else.
 - Do not write raw SQL unless Prisma cannot do it.
 - Do not store passwords in plain text. Hash with `bcrypt`.
 - Do not skip the permission check because the UI already hides the button.

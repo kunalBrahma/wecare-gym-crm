@@ -1,0 +1,80 @@
+# Production on a VPS. The deploy workflow runs, from DEPLOY_PATH on the server:
+#   IMAGE_TAG=<commit sha> docker compose -f docker-compose.prod.yml up -d
+# Secrets come from the server's .env next to this file (never from the repo).
+# Put a reverse proxy (Caddy / nginx) in front of 127.0.0.1:${APP_PORT} for HTTPS.
+name: wecaregymcrm
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: wecaregymcrm-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 384m
+    memswap_limit: 512m
+
+  app:
+    image: ghcr.io/kunalbrahma/wecare-gym-crm:${IMAGE_TAG:-latest}
+    container_name: wecaregymcrm-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_URL: ${AUTH_URL}
+      AUTH_TRUST_HOST: "true"
+      NODE_OPTIONS: --max-old-space-size=256
+      MALLOC_ARENA_MAX: "2"
+    ports:
+      - "127.0.0.1:${APP_PORT:-3010}:3000"
+    volumes:
+      - uploads:/app/storage/uploads
+    mem_limit: 512m
+    memswap_limit: 768m
+
+  # Nightly pg_dump plus a copy of the uploads, keeping BACKUP_KEEP_DAYS days.
+  # Copy /backups off the server (rsync, rclone to object storage) for real safety.
+  backup:
+    image: postgres:18-alpine
+    container_name: wecaregymcrm-backup
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - uploads:/uploads:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          stamp=$$(date -u +%Y%m%d-%H%M%S)
+          pg_dump --format=custom --file="/backups/db-$$stamp.dump" && echo "backup: db-$$stamp.dump"
+          tar -czf "/backups/uploads-$$stamp.tar.gz" -C /uploads . && echo "backup: uploads-$$stamp.tar.gz"
+          find /backups -type f -mtime +"$$BACKUP_KEEP_DAYS" -delete
+          sleep 86400
+        done
+    mem_limit: 128m
+    memswap_limit: 256m
+
+volumes:
+  pgdata:
+  uploads:

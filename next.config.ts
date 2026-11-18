@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   experimental: {
     agentFeedback: true,
+    agentUpgrade: "security",
   },
   turbopack: {
     rules: {

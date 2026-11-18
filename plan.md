@@ -80,8 +80,6 @@ enum EmployeeStatus {
 enum AttendanceStatus {
   PRESENT
   ABSENT
-  HALF_DAY
-  LEAVE
 }
 
 enum PaymentMethod {
@@ -193,13 +191,12 @@ model MemberAttendance {
   id         String    @id @default(cuid())
   memberId   String
   member     Member    @relation(fields: [memberId], references: [id])
-  checkIn    DateTime  @default(now())
-  checkOut   DateTime?
   date       DateTime  @db.Date
+  markedAt   DateTime  @default(now())
   editedById String?
 
+  @@unique([memberId, date])
   @@index([date])
-  @@index([memberId, date])
 }
 
 model EmployeeAttendance {
@@ -207,10 +204,8 @@ model EmployeeAttendance {
   employeeId String
   employee   Employee         @relation(fields: [employeeId], references: [id])
   date       DateTime         @db.Date
-  checkIn    DateTime?
-  checkOut   DateTime?
   status     AttendanceStatus @default(PRESENT)
-  note       String?
+  markedAt   DateTime         @default(now())
   editedById String?
 
   @@unique([employeeId, date])
@@ -361,7 +356,7 @@ Plans CRUD, member CRUD, assign and renew membership, status auto-update on expi
 Employee CRUD, profile page, status handling.
 
 **Phase 5: Attendance**
-Member check-in/out, employee check-in/out, daily and calendar views, manual corrections, duplicate guards.
+One Present/Absent mark per person per day (time saved automatically), daily and calendar views, past-day marking with edit log, duplicate guards. (Check-in/check-out was replaced on 2026-11-11.)
 
 **Phase 6: Finance**
 Categories, expenses CRUD, monthly budgets with progress, member payments, salary payouts, monthly summary and charts.

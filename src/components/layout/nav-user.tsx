@@ -1,7 +1,8 @@
 "use client"
 
-import { EllipsisVerticalIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
-import { useTheme } from "next-themes"
+import Link from "next/link"
+import { EllipsisVerticalIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UserRoundIcon } from "lucide-react"
+import { useTheme } from "@/lib/theme"
 
 import { logout } from "@/actions/auth"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -59,6 +60,13 @@ export function NavUser({ user }: { user: { name: string; email: string; role: s
                 </span>
               </div>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/account">
+                <UserRoundIcon />
+                Your account
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem onSelect={() => setTheme("light")}>

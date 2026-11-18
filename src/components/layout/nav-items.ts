@@ -32,6 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
 ]
 
 export function titleForPath(pathname: string): string {
+  if (pathname === "/account") return "Your account"
   const match = NAV_ITEMS.filter(
     (item) => pathname === item.url || (item.url !== "/" && pathname.startsWith(`${item.url}/`)),
   ).at(-1)

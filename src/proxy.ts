@@ -2,12 +2,14 @@ import NextAuth from "next-auth"
 import { NextResponse } from "next/server"
 
 import { authConfig } from "@/lib/auth.config"
-import { meetsRequirement, routeRequirement } from "@/lib/permissions"
+import { routeRequirement } from "@/lib/permissions"
 
 const { auth } = NextAuth(authConfig)
 
 // Optimistic checks only: reads the session JWT, never the database.
-// Pages and server actions re-check against the database.
+// Module permissions are checked by each module's layout against fresh DB
+// data, because JWT permissions go stale when an admin edits them. Roles
+// never change, so the admin-only check is safe to make here.
 export default auth((req) => {
   const { pathname, search } = req.nextUrl
 
@@ -20,8 +22,7 @@ export default auth((req) => {
     return NextResponse.redirect(url)
   }
 
-  const requirement = routeRequirement(pathname)
-  if (requirement && !meetsRequirement(user, requirement)) {
+  if (routeRequirement(pathname) === "ADMIN_ONLY" && user.role !== "ADMIN") {
     return NextResponse.redirect(new URL("/", req.nextUrl))
   }
 

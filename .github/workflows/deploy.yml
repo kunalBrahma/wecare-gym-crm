@@ -1,0 +1,106 @@
+name: Deploy
+
+# Runs after CI succeeds on main: build the image, push it to GHCR (tagged with
+# the commit SHA and `latest`), then deploy over SSH and check /api/health.
+# The deploy job only runs once the repository variable DEPLOY_ENABLED is "true"
+# and the secrets below exist (see README, "Deployment").
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/kunalbrahma/wecare-gym-crm
+
+jobs:
+  image:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.event.workflow_run.head_sha }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy and health check over SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          IMAGE_TAG: ${{ needs.image.outputs.sha }}
+          GHCR_USER: ${{ github.actor }}
+          # Short-lived job token; valid only while this job runs, enough to pull the image.
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          envs: IMAGE_TAG,GHCR_USER,GHCR_TOKEN
+          script_stop: true
+          script: |
+            set -eu
+            cd "${{ secrets.DEPLOY_PATH }}"
+            # Own Docker config so this login never touches other projects' registry logins on the shared host.
+            export DOCKER_CONFIG="$PWD/.docker"
+            mkdir -p "$DOCKER_CONFIG"
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            export IMAGE_TAG
+            docker compose -f docker-compose.prod.yml pull app
+            docker logout ghcr.io >/dev/null
+            docker compose -f docker-compose.prod.yml up -d
+            # Remember the deployed tag for rollbacks (see README).
+            echo "$IMAGE_TAG" >> .deployed-tags
+
+            port=$(grep -E '^APP_PORT=' .env | cut -d= -f2 || true)
+            port=${port:-3010}
+            for i in $(seq 1 30); do
+              if curl -fsS "http://127.0.0.1:${port}/api/health" >/dev/null; then
+                echo "Healthy: ${IMAGE_TAG}"
+                docker image prune -f >/dev/null
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Health check failed for ${IMAGE_TAG}"
+            docker compose -f docker-compose.prod.yml logs --tail=80 app
+            exit 1
