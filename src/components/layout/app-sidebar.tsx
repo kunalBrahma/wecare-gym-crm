@@ -32,10 +32,16 @@ export function AppSidebar({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" className="data-[slot=sidebar-menu-button]:p-1.5!">
+            <SidebarMenuButton asChild className="h-auto data-[slot=sidebar-menu-button]:p-1.5!">
               <Link href="/">
-                <Image src="/brand/mark.png" alt="" width={36} height={36} className="size-9 rounded-md" />
-                <span className="truncate text-base font-semibold">{gymName}</span>
+                <Image
+                  src="/brand/logo.webp"
+                  alt={gymName}
+                  width={1042}
+                  height={644}
+                  priority
+                  className="h-16 w-auto rounded-md"
+                />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
