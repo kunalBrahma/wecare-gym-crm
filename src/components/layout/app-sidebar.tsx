@@ -1,8 +1,8 @@
 "use client"
 
 import type * as React from "react"
+import Image from "next/image"
 import Link from "next/link"
-import { DumbbellIcon } from "lucide-react"
 
 import { NAV_ITEMS } from "@/components/layout/nav-items"
 import { NavMain } from "@/components/layout/nav-main"
@@ -32,9 +32,9 @@ export function AppSidebar({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
+            <SidebarMenuButton asChild size="lg" className="data-[slot=sidebar-menu-button]:p-1.5!">
               <Link href="/">
-                <DumbbellIcon className="size-5!" />
+                <Image src="/brand/mark.png" alt="" width={36} height={36} className="size-9 rounded-md" />
                 <span className="truncate text-base font-semibold">{gymName}</span>
               </Link>
             </SidebarMenuButton>
