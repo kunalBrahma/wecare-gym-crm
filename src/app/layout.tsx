@@ -5,6 +5,7 @@ import "./globals.css"
 import { InlineScript } from "@/components/shared/inline-script"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { APP_NAME, GYM_NAME, SITE_URL } from "@/lib/brand"
 import { THEME_SCRIPT } from "@/lib/theme-script"
 
 const inter = Inter({
@@ -20,8 +21,10 @@ const mono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: { default: "WeCare Gym CRM", template: "%s · WeCare Gym CRM" },
-  description: "Members, staff, attendance and finance for WeCare Gym",
+  metadataBase: new URL(SITE_URL),
+  applicationName: APP_NAME,
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+  description: `Members, staff, attendance and finance for ${GYM_NAME}`,
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

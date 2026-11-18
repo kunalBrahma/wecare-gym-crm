@@ -28,7 +28,7 @@ const PLANS = [
 ]
 
 async function main() {
-  const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@wecaregym.in").toLowerCase()
+  const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@progyms.co.in").toLowerCase()
   const password = process.env.SEED_ADMIN_PASSWORD
   if (!password || password.length < 8) {
     throw new Error("Set SEED_ADMIN_PASSWORD (at least 8 characters) in .env before seeding.")

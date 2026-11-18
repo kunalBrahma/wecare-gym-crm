@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import { LoginForm } from "@/components/auth/login-form"
+import { GYM_NAME, SITE_URL } from "@/lib/brand"
 import { ModeToggle } from "@/components/layout/mode-toggle"
 import { getCurrentUser } from "@/lib/dal"
 
@@ -97,7 +98,10 @@ export default async function LoginPage(props: PageProps<"/login">) {
           </div>
         </div>
         <p className="text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} WeCare Gym
+          © {new Date().getFullYear()}{" "}
+          <a href={SITE_URL} className="underline-offset-4 hover:underline">
+            {GYM_NAME}
+          </a>
         </p>
       </section>
     </main>
@@ -110,7 +114,7 @@ function Brand() {
       <span className="flex size-10 items-center justify-center rounded-lg bg-foreground text-background">
         <DumbbellIcon className="size-5" />
       </span>
-      <span className="text-lg font-semibold">WeCare Gym</span>
+      <span className="text-lg font-semibold">{GYM_NAME}</span>
     </div>
   )
 }

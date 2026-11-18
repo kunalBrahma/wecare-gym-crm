@@ -1,4 +1,4 @@
-# WeCare Gym CRM
+# Pro Gyms CRM
 
 Run a gym from one dashboard: members and memberships, staff, attendance, finance, and role-based access for front-desk staff.
 

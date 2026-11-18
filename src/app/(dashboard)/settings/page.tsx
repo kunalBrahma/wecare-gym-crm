@@ -6,6 +6,7 @@ import { ChevronRightIcon, IdCardIcon, ShieldCheckIcon, TagsIcon, UserRoundIcon 
 import { PageHeader } from "@/components/shared/page-header"
 import { GymSettingsForm } from "@/components/settings/gym-settings-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { GYM_NAME } from "@/lib/brand"
 import { requireAccess } from "@/lib/dal"
 import { db } from "@/lib/db"
 import { can, isAdmin } from "@/lib/permissions"
@@ -46,7 +47,7 @@ export default async function SettingsPage() {
             <GymSettingsForm
               readOnly={!canEdit}
               defaultValues={{
-                name: settings?.name ?? "WeCare Gym",
+                name: settings?.name ?? GYM_NAME,
                 phone: settings?.phone ?? "",
                 email: settings?.email ?? "",
                 address: settings?.address ?? "",
